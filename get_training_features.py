@@ -40,6 +40,7 @@ def main():
       parser.add_argument('--max-competitors-per-word', type=int, default=3)
       parser.add_argument('--num-dictionary-neighbors', type=int, default=2)
       parser.add_argument('--max-phoneme-distance', type=int, default=2)
+      parser.add_argument('--semantic-feature-dir', default='')
       args = parser.parse_args()
 
 
@@ -65,6 +66,9 @@ def main():
       else:
             whisper_results = {}
             whisper_model = whisper.load_model(args.whisper_model)
+      semantic_feature_dir = Path(args.semantic_feature_dir).expanduser().resolve() if args.semantic_feature_dir else None
+      if semantic_feature_dir:
+            semantic_feature_dir.mkdir(parents=True, exist_ok=True)
       #df_m = pd.read_csv('./whisper_results/speechocean_whisper_all_medium_eng.csv')
       #df_s = pd.read_csv('./whisper_results/speechocean_whisper_all_small_eng.csv')
       #df_t = pd.read_csv('./whisper_results/speechocean_whisper_all_tiny_eng.csv')
@@ -151,6 +155,30 @@ def main():
                         competitor_features,
                         os.path.join(outputdir_competitors, wavname+'.pt'),
                   )
+                  if semantic_feature_dir:
+                        semantic_path = semantic_feature_dir / f'{wavname}.pt'
+                        if semantic_path.is_file():
+                              semantic_payload = torch.load(semantic_path, map_location='cpu')
+                        else:
+                              semantic_payload = {
+                                    'version': 1,
+                                    'image_id': '',
+                                    'target_words': feature_details['target_words'],
+                                    'visual_available': False,
+                                    'has_clip_embeddings': False,
+                              }
+                        semantic_payload['alignment_confidence_targets'] = torch.tensor(
+                              feature_details['alignment_confidence_targets'],
+                              dtype=torch.float32,
+                        )
+                        semantic_payload['alignment_confidence_mask'] = torch.tensor(
+                              feature_details['alignment_confidence_mask'],
+                              dtype=torch.bool,
+                        )
+                        semantic_payload.setdefault('asr_word_probabilities', torch.zeros(len(feature_details['target_words'])))
+                        semantic_payload.setdefault('asr_confidence_mask', torch.zeros(len(feature_details['target_words']), dtype=torch.bool))
+                        semantic_payload['target_words'] = feature_details['target_words']
+                        torch.save(semantic_payload, semantic_path)
                   
                   if len(pred_words_gt) != len(gt_sen_list):
                         error_list.write(wavname+'#'+str(pred_words_gt)+'#'+str(gt_sen_list)+'\n')

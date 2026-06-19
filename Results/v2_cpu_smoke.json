@@ -1,0 +1,74 @@
+{
+  "command": "python synthetic_v2_cpu_smoke_inline.py",
+  "elapsed_sec": 0.8824782371520996,
+  "word_total_shape": [
+    1,
+    2
+  ],
+  "phone_accuracy_shape": [
+    1,
+    4
+  ],
+  "gate_sum": [
+    [
+      0.9999999403953552,
+      0.9999999403953552
+    ]
+  ],
+  "visual_weight": [
+    [
+      0.33184248208999634,
+      0.33184248208999634
+    ]
+  ],
+  "confidence_ranges": {
+    "acoustic": [
+      0.0067379469983279705,
+      0.0067379469983279705
+    ],
+    "visual": [
+      0.5,
+      0.5
+    ],
+    "asr": [
+      0.5,
+      0.5
+    ],
+    "alignment": [
+      0.5,
+      0.5
+    ]
+  },
+  "consistency_ranges": {
+    "image_target": [
+      -0.2749943435192108,
+      -0.27480778098106384
+    ],
+    "audio_target": [
+      -0.3466600477695465,
+      -0.3001128137111664
+    ],
+    "audio_visual": [
+      -0.027471091598272324,
+      0.3346828520298004
+    ],
+    "agreement": [
+      0.32666999101638794,
+      0.3499435782432556
+    ],
+    "disagreement": [
+      0.1367153525352478,
+      0.2935042679309845
+    ]
+  },
+  "target_acoustic_match": [
+    [
+      -0.3466600477695465,
+      -0.3001128137111664
+    ]
+  ],
+  "warnings": [
+    "Synthetic CPU smoke only; it validates tensor flow, not model quality.",
+    "Fresh random V2 branches are untrained unless loaded from an architecture_version=2 checkpoint."
+  ]
+}

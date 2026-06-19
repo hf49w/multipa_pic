@@ -1,8 +1,24 @@
-# MultiPA
+# Visual-Semantic-Constrained Open-ended Pronunciation Diagnosis
 
 This repo is the implementation of the paper accepted by *INTERSPEECH 2024*:  
 MultiPA: A Multi-task Speech Pronunciation Assessment Model for Open
 Response Scenarios 
+
+This fork reformulates the multimodal extension as **visual-semantic-constrained
+open-ended pronunciation diagnosis**, rather than "MultiPA + an image feature".
+The model separates intended lexical content from recognized acoustic content
+and jointly models image-target, audio-target, and audio-visual consistency. An
+uncertainty-aware evidence gate dynamically combines acoustic, visual, ASR, and
+phonetic-alignment evidence, suppressing unreliable visual context and producing
+word- and phoneme-level diagnostic feedback.
+
+中文核心贡献：
+
+1. 提出视觉语义约束的开放式发音诊断任务。
+2. 在统一 CLIP 语义空间显式建模 image-target、audio-target、audio-visual 三元一致性。
+3. 基于四路置信度动态融合声学、视觉、ASR 和音素对齐证据。
+4. 将 intended target 与 acoustic competitor 分离，通过语义候选对比定位具体混淆词。
+5. 输出词级 MDD、音素级错误和不确定性，而不只是增加图片特征的评分模型。
 
 [PaperLink](https://www.isca-archive.org/interspeech_2024/chen24c_interspeech.pdf)
 
@@ -141,11 +157,67 @@ Note:
 - This api works on open response. Please replace "sen_asr_s" with the target sentence if you want to test on closed response. 
 - One limitation of MultiPA is its ability to assess long utterances. First, MultiPA might fail to process a long utterance due to the GPU out-off-memory issue. In addition, its  generalization capabilities might be limited because it was trained on utterances shorter than 20 seconds. Therefore, an additional audio segmentation step is recommended when using MultiPA on long utterances. In the api.py, we implement a simple segmentation method based on whisper's results. Specifically, if a wave file is longer than 15 seconds, the model will work on whisper segments and merge (average) the results instead of processing the entire wave file at once.   
 
+### Visual-Semantic V2 Diagnosis
+
+V2 keeps the original MultiPA 2550-dim fusion backbone and old checkpoint
+compatibility. New evidence is added through a zero-initialized residual adapter:
+
+```text
+HuBERT word audio -> CLIP semantic audio projection
+CLIP image/text -> image-target, audio-target, audio-visual consistency
+acoustic / visual / ASR / alignment evidence -> confidence-aware gate
+gated evidence -> residual delta -> original MultiPA fusion
+```
+
+The V2 modules are:
+
+- `multimodal_consistency.py`: tri-modal consistency encoder, tri-modal InfoNCE,
+  semantic candidate contrastive loss.
+- `evidence_confidence.py`: acoustic uncertainty, visual pair confidence, ASR
+  confidence, alignment confidence losses.
+- `dynamic_evidence_gate.py`: uncertainty-aware four-way evidence gate.
+- `target_provider.py`: replaceable intended transcript providers.
+- `prepare_multimodal_semantic_features.py`: versioned CLIP semantic feature
+  precomputation.
+
+Precompute V2 semantic features:
+
+```bash
+python prepare_multimodal_semantic_features.py \
+  --manifest /path/to/flickr8k_xfyun_manifest.jsonl \
+  --clip-model /mnt/d/model_cache/clip-vit-base-patch32 \
+  --output-dir ./feature_base/multimodal_semantic \
+  --competitor-dir ./feature_base/competitors \
+  --device cpu
+```
+
+Then train with V2 losses:
+
+```bash
+python model_assessment.py \
+  --train-manifest /path/to/flickr8k_xfyun_manifest.jsonl \
+  --semantic-feature-dir ./feature_base/multimodal_semantic \
+  --contrastive-scoring semantic_cosine \
+  --mdd-loss-weight 0.3 \
+  --contrast-loss-weight 0.1 \
+  --tri-loss-weight 0.1 \
+  --confidence-loss-weight 0.1 \
+  --gate-regularization-weight 0.01
+```
+
+Speechocean762 has no image, so visual mask is 0 and V2 visual confidence /
+tri-modal losses are skipped. Flickr8k + iFlytek labels can supervise the full
+four-evidence path when semantic features, ASR word probabilities, and alignment
+targets are present. Old scalar-only `.pt` visual scores are still accepted as
+`feature_version=1`; embeddings are not fabricated, and tri-modal/gate paths run
+in compatibility mode.
+
 ### Target-aware multimodal smoke inference
 
-`run_multimodal_multipa.py` uses multimodal Whisper as the intended transcript,
-audio-only Whisper as the acoustic competitor, and CLIP image/text cosine
-similarity as `visual_word_score`.
+`run_multimodal_multipa.py` uses a replaceable `IntendedTranscriptProvider`.
+The current provider is multimodal Whisper as the intended transcript, while
+audio-only Whisper remains the acoustic competitor. This ASR component is not a
+permanent assessment-model dependency.
 
 ```bash
 python run_multimodal_multipa.py \
@@ -155,17 +227,19 @@ python run_multimodal_multipa.py \
   --output-json Results/multimodal_result.json
 ```
 
-The original MultiPA checkpoint does not contain the new visual projection or
-MDD/phone heads. It can be loaded for compatibility testing, but the visual
-branch remains neutral, `word_mdd_prob` remains `0.5`, and `phone_accuracy`
-remains `1.0` until a new assessment checkpoint is trained.
+The original MultiPA checkpoint does not contain the new V2 semantic,
+confidence, gate, MDD, or phone heads. It can be loaded with `strict=False` for
+compatibility testing, but V2 outputs are marked untrained until an
+`architecture_version=2` checkpoint is trained.
 
 The public score output is limited to:
 
 - utterance: `accuracy`, `completeness`, `fluency`, `prosodic`, `total`
 - word: `word_total`
 - phone: `phone_accuracy`
-- extensions: `visual_word_score`, `word_mdd_prob`, `contrastive_diagnostics`
+- extensions: `visual_word_score`, `word_mdd_prob`, `word_diagnostics`,
+  `tri_consistency_scores`, `modality_confidences`, `gate_weights`,
+  `target_acoustic_match`
 
 `word_accuracy` remains an internal training signal for MDD and contrastive
 loss, but is not returned as a public score. `word_stress` is no longer
@@ -218,6 +292,8 @@ python model_assessment.py \
   --mdd-loss-weight 0.3 \
   --contrast-good-threshold 8.0 \
   --contrast-bad-threshold 6.0 \
+  --contrast-margin 0.1 \
+  --contrastive-scoring semantic_cosine \
   --contrast-margin 1.0 \
   --contrast-loss-weight 0.1 \
   --competitor-feature-dir ./feature_base/competitors

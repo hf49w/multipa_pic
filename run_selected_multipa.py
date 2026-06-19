@@ -174,7 +174,11 @@ def inference_one_seg(
     num_dictionary_neighbors: int = 2,
     max_phoneme_distance: int = 2,
     diagnosis_good_threshold: float = 8.0,
-    diagnosis_margin: float = 1.0,
+    diagnosis_margin: float = 0.1,
+    asr_word_probabilities: Optional[List[float]] = None,
+    asr_confidence_mask: Optional[List[bool]] = None,
+    asr_word_probability_lookup: Optional[Dict[str, List[float]]] = None,
+    contrastive_scoring: str = "semantic_cosine",
 ):
     sen_asr_s = remove_pun_except_apostrophe(sen_asr_s).lower()
     sen_asr_s = convert_num_to_word(sen_asr_s)
@@ -191,6 +195,24 @@ def inference_one_seg(
         return_details=True,
     )
     pred_words_gt, features_p, features_w, phonevector, gt_word_embed, asr_word_embed, word_phone_map, feature_details = feature_outputs
+    if asr_word_probabilities is None and asr_word_probability_lookup:
+        queues = {
+            str(word).lower(): list(values)
+            for word, values in asr_word_probability_lookup.items()
+        }
+        mapped_probs = []
+        mapped_mask = []
+        for aligned_words in feature_details["aligned_asr_words"]:
+            if len(aligned_words) == 1:
+                key = str(aligned_words[0]).lower()
+                if queues.get(key):
+                    mapped_probs.append(float(queues[key].pop(0)))
+                    mapped_mask.append(True)
+                    continue
+            mapped_probs.append(0.0)
+            mapped_mask.append(False)
+        asr_word_probabilities = mapped_probs
+        asr_confidence_mask = mapped_mask
 
     timesplit = [[(int(float(word[0]) * SAMPLE_RATE), int(float(word[1]) * SAMPLE_RATE)) for word in pred_words_gt]]
     lexical_phone_indices = sorted(
@@ -210,12 +232,71 @@ def inference_one_seg(
     asr_word_embed = torch.from_numpy(asr_word_embed).to(device).float().unsqueeze(0)
 
     visual_word_score = None
+    semantic_features = None
+    target_words = [word[-1] for word in pred_words_gt]
     if visual_word_scorer is not None:
         if not image_path:
             raise ValueError("image_path is required when visual_word_scorer is provided")
-        target_words = [word[-1] for word in pred_words_gt]
-        visual_word_score = visual_word_scorer.score_words(image_path, target_words)
+        visual_word_score, image_embedding, text_embeddings = visual_word_scorer.score_words_with_embeddings(
+            image_path,
+            target_words,
+        )
         visual_word_score = visual_word_score.to(device).float().unsqueeze(0)
+        semantic_features = {
+            "feature_version": torch.tensor([2], device=device),
+            "visual_available": torch.tensor([True], device=device),
+            "has_clip_embeddings": torch.tensor([True], device=device),
+            "clip_image_embedding": image_embedding.to(device).float().unsqueeze(0),
+            "clip_text_embedding": text_embeddings.to(device).float().unsqueeze(0),
+            "asr_word_probabilities": torch.tensor(
+                asr_word_probabilities or [0.0] * len(target_words),
+                device=device,
+                dtype=torch.float32,
+            ).reshape(1, -1),
+            "asr_confidence_mask": torch.tensor(
+                asr_confidence_mask or [False] * len(target_words),
+                device=device,
+                dtype=torch.bool,
+            ).reshape(1, -1),
+            "alignment_confidence_targets": torch.tensor(
+                feature_details["alignment_confidence_targets"],
+                device=device,
+                dtype=torch.float32,
+            ).reshape(1, -1),
+            "alignment_confidence_mask": torch.tensor(
+                feature_details["alignment_confidence_mask"],
+                device=device,
+                dtype=torch.bool,
+            ).reshape(1, -1),
+            "image_id": [str(image_path)],
+        }
+    else:
+        semantic_features = {
+            "feature_version": torch.tensor([1], device=device),
+            "visual_available": torch.tensor([False], device=device),
+            "has_clip_embeddings": torch.tensor([False], device=device),
+            "asr_word_probabilities": torch.tensor(
+                asr_word_probabilities or [0.0] * len(target_words),
+                device=device,
+                dtype=torch.float32,
+            ).reshape(1, -1),
+            "asr_confidence_mask": torch.tensor(
+                asr_confidence_mask or [False] * len(target_words),
+                device=device,
+                dtype=torch.bool,
+            ).reshape(1, -1),
+            "alignment_confidence_targets": torch.tensor(
+                feature_details["alignment_confidence_targets"],
+                device=device,
+                dtype=torch.float32,
+            ).reshape(1, -1),
+            "alignment_confidence_mask": torch.tensor(
+                feature_details["alignment_confidence_mask"],
+                device=device,
+                dtype=torch.bool,
+            ).reshape(1, -1),
+            "image_id": [""],
+        }
 
     wav_embedding_raw = assessment_model.encode_audio(wav)
     model_outputs = assessment_model.forward_from_audio(
@@ -228,6 +309,7 @@ def inference_one_seg(
         word_phone_map,
         timesplit,
         visual_word_score=visual_word_score,
+        semantic_features=semantic_features,
     )
     w_mdd_prob = torch.sigmoid(model_outputs.word_mdd_logit)
 
@@ -258,27 +340,42 @@ def inference_one_seg(
                 image_path,
                 competitor_batch["words"],
             )
+            competitor_batch["clip_text_embedding"] = visual_word_scorer.encode_words(
+                competitor_batch["words"],
+            )
         competitor_batch = {
             key: value.to(device) if torch.is_tensor(value) else value
             for key, value in competitor_batch.items()
         }
-        competitor_scores = assessment_model.score_competitors(
-            wav_embedding_raw,
-            asr_word_embed,
-            gt_word_embed,
-            features_p,
-            features_w,
-            phonevector,
-            word_phone_map,
-            timesplit,
-            visual_word_score
-            if visual_word_score is not None
-            else torch.zeros_like(model_outputs.word_accuracy_aux),
-            competitor_batch,
-        )
+        if (
+            contrastive_scoring == "semantic_cosine"
+            and visual_word_scorer is not None
+            and competitor_count
+        ):
+            competitor_scores = assessment_model.semantic_cosine_competitor_score(
+                model_outputs.audio_semantic,
+                competitor_batch,
+            )
+            target_scores_for_diag = model_outputs.target_acoustic_match.squeeze(0).detach().cpu().tolist()
+        else:
+            competitor_scores = assessment_model.legacy_full_forward_competitor_score(
+                wav_embedding_raw,
+                asr_word_embed,
+                gt_word_embed,
+                features_p,
+                features_w,
+                phonevector,
+                word_phone_map,
+                timesplit,
+                visual_word_score
+                if visual_word_score is not None
+                else torch.zeros_like(model_outputs.word_accuracy_aux),
+                competitor_batch,
+            )
+            target_scores_for_diag = model_outputs.word_accuracy_aux.squeeze(0).detach().cpu().tolist()
         contrastive_diagnostics = aggregate_competitor_diagnostics(
             feature_details["target_words"],
-            model_outputs.word_accuracy_aux.squeeze(0).detach().cpu().tolist(),
+            target_scores_for_diag,
             competitor_batch,
             competitor_scores.detach().cpu().tolist(),
             t_good=diagnosis_good_threshold,
@@ -302,6 +399,86 @@ def inference_one_seg(
     ]
     phone_text = [str(target_phone_alignment[index][2]) for index in valid_phone_indices]
     phone_scores = model_outputs.phone_accuracy[0, valid_phone_indices].clamp(0.0, 2.0)
+    phone_score_by_index = {
+        int(index): float(score.detach().cpu())
+        for index, score in zip(valid_phone_indices, phone_scores)
+    }
+    word_mdd_values = w_mdd_prob[0].detach().cpu().tolist() if return_mdd else []
+    word_total_values = model_outputs.word_total[0].clamp(0.0, 10.0).detach().cpu().tolist()
+    word_diagnostics_v2 = []
+    contrast_words = (
+        contrastive_diagnostics.get("word_diagnostics", [])
+        if isinstance(contrastive_diagnostics, dict)
+        else []
+    )
+    for index, word in enumerate(target_words):
+        consistency = {
+            "image_target": float(model_outputs.tri_consistency_scores["image_target"][0, index].detach().cpu()),
+            "audio_target": float(model_outputs.tri_consistency_scores["audio_target"][0, index].detach().cpu()),
+            "audio_visual": float(model_outputs.tri_consistency_scores["audio_visual"][0, index].detach().cpu()),
+            "agreement": float(model_outputs.tri_consistency_scores["agreement"][0, index].detach().cpu()),
+            "disagreement": float(model_outputs.tri_consistency_scores["disagreement"][0, index].detach().cpu()),
+        }
+        confidence = {
+            name: float(value[0, index].detach().cpu())
+            for name, value in model_outputs.modality_confidences.items()
+        }
+        gate = {
+            name: float(value[0, index].detach().cpu())
+            for name, value in model_outputs.gate_weights.items()
+        }
+        target_match = float(model_outputs.target_acoustic_match[0, index].detach().cpu())
+        competitor_item = contrast_words[index] if index < len(contrast_words) else {}
+        best = competitor_item.get("best_competitor") if isinstance(competitor_item, dict) else None
+        competitor_match = float(best["score"]) if best else None
+        best_word = str(best["word"]) if best else None
+        valid_weights = [value for value in gate.values() if value > 0.0]
+        entropy = 0.0
+        for value in valid_weights:
+            entropy -= value * float(torch.log(torch.tensor(max(value, 1e-12))).item())
+        valid_count = max(1, len(valid_weights))
+        max_confidence = max(confidence.values()) if confidence else 0.0
+        uncertain = (
+            max_confidence < 0.4
+            or (
+                valid_count > 1
+                and entropy > 0.9 * float(torch.log(torch.tensor(float(valid_count))).item())
+            )
+            or not sen_asr_s.strip()
+        )
+        mdd_prob = word_mdd_values[index] if index < len(word_mdd_values) else 0.0
+        if uncertain:
+            diagnosis = "uncertain"
+        elif (
+            mdd_prob >= 0.5
+            and competitor_match is not None
+            and competitor_match > target_match + diagnosis_margin
+        ):
+            diagnosis = f"{word} may be pronounced like {best_word}"
+        elif mdd_prob >= 0.5:
+            diagnosis = "pronunciation needs improvement"
+        else:
+            diagnosis = "good"
+        word_diagnostics_v2.append(
+            {
+                "word": str(word),
+                "word_total": word_total_values[index] if index < len(word_total_values) else None,
+                "mdd_prob": mdd_prob,
+                "phone_accuracy": [
+                    phone_score_by_index[int(phone_index)]
+                    for phone_index in word_phone_map[0][index]
+                    if int(phone_index) in phone_score_by_index
+                ],
+                "consistency": consistency,
+                "confidence": confidence,
+                "gate": gate,
+                "best_competitor": best_word,
+                "target_match": target_match,
+                "competitor_match": competitor_match,
+                "diagnosis_confidence": max_confidence,
+                "diagnosis": diagnosis,
+            }
+        )
     return {
         "utterance_scores": {
             "accuracy": float(model_outputs.utterance_accuracy[0].clamp(0.0, 10.0).cpu()),
@@ -311,16 +488,30 @@ def inference_one_seg(
             "total": float(model_outputs.utterance_total[0].clamp(0.0, 10.0).cpu()),
         },
         "word_text": [str(word[-1]) for word in pred_words_gt],
-        "word_total": model_outputs.word_total[0].clamp(0.0, 10.0).detach().cpu().tolist(),
+        "word_total": word_total_values,
         "phone_text": phone_text,
         "phone_accuracy": phone_scores.detach().cpu().tolist(),
         "visual_word_score": visual_scores.tolist(),
         "word_mdd_prob": (
-            w_mdd_prob[0].detach().cpu().tolist()
+            word_mdd_values
             if return_mdd
             else []
         ),
         "contrastive_diagnostics": contrastive_diagnostics,
+        "word_diagnostics": word_diagnostics_v2,
+        "tri_consistency_scores": {
+            name: value[0].detach().cpu().tolist()
+            for name, value in model_outputs.tri_consistency_scores.items()
+        },
+        "modality_confidences": {
+            name: value[0].detach().cpu().tolist()
+            for name, value in model_outputs.modality_confidences.items()
+        },
+        "gate_weights": {
+            name: value[0].detach().cpu().tolist()
+            for name, value in model_outputs.gate_weights.items()
+        },
+        "target_acoustic_match": model_outputs.target_acoustic_match[0].detach().cpu().tolist(),
     }
 
 

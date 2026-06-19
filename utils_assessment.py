@@ -510,6 +510,29 @@ def feature_extraction(
         word_phone_map_gt,
     )
     if return_details:
+        alignment_confidence_targets = []
+        alignment_confidence_mask = []
+        for phone_indices in word_phone_map_gt:
+            valid_indices = [
+                int(index)
+                for index in phone_indices
+                if int(index) < len(pred_phones_gt)
+                and int(index) < pred_prob_gt.shape[0]
+                and int(index) < len(phone_ids_gt)
+            ]
+            if not valid_indices:
+                alignment_confidence_targets.append(0.0)
+                alignment_confidence_mask.append(False)
+                continue
+            posteriors = [
+                float(pred_prob_gt[index, int(phone_ids_gt[index])])
+                for index in valid_indices
+            ]
+            word_start = min(float(pred_phones_gt[index][0]) for index in valid_indices)
+            word_end = max(float(pred_phones_gt[index][1]) for index in valid_indices)
+            duration_validity = min(max(word_end - word_start, 0.0) / 0.07, 1.0)
+            alignment_confidence_targets.append(float(np.mean(posteriors)) * duration_validity)
+            alignment_confidence_mask.append(True)
         details = {
             "target_words": [words[0] for words in gt_word_list],
             "aligned_asr_words": asr_word_list,
@@ -518,6 +541,8 @@ def feature_extraction(
                 (float(phone[0]), float(phone[1]), str(phone[2]))
                 for phone in pred_phones_gt
             ],
+            "alignment_confidence_targets": alignment_confidence_targets,
+            "alignment_confidence_mask": alignment_confidence_mask,
         }
         return outputs + (details,)
     return outputs

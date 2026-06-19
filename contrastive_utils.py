@@ -196,6 +196,7 @@ def build_competitor_feature_rows(
         "phonevector": torch.tensor(np.asarray(phonevectors), dtype=torch.float32),
         "is_asr": torch.tensor(is_asr, dtype=torch.bool),
         "visual_word_score": torch.zeros(len(specs), dtype=torch.float32),
+        "clip_text_embedding": torch.empty((len(specs), 0), dtype=torch.float32),
         "words": words,
         "sources": sources,
     }
@@ -209,6 +210,7 @@ def empty_competitor_features() -> Dict[str, Any]:
         "phonevector": torch.empty((0, 142), dtype=torch.float32),
         "is_asr": torch.empty(0, dtype=torch.bool),
         "visual_word_score": torch.empty(0, dtype=torch.float32),
+        "clip_text_embedding": torch.empty((0, 0), dtype=torch.float32),
         "words": [],
         "sources": [],
     }

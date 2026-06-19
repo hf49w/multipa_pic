@@ -1,13 +1,11 @@
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
 import os
 import sys
 from pathlib import Path
-from types import ModuleType
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 # Avoid touching an occupied GPU before argparse runs. CPU is the script default.
 raw_device = "cpu"
@@ -38,6 +36,7 @@ from run_selected_multipa import (
     inference_one_seg,
 )
 from visual_word_score import CLIPVisualWordScorer
+from target_provider import MultimodalWhisperTargetProvider
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -50,39 +49,27 @@ def require_file(raw_path: str, label: str) -> Path:
     return path
 
 
-def load_transcribe_module(script_path: Path, multimodal_repo: Path) -> ModuleType:
-    if str(multimodal_repo) not in sys.path:
-        sys.path.insert(0, str(multimodal_repo))
-    spec = importlib.util.spec_from_file_location(
-        "multipa_multimodal_transcribe",
-        script_path,
-    )
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"Cannot import multimodal inference script: {script_path}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def load_target_model(args: argparse.Namespace, device: torch.device):
-    multimodal_repo = Path(args.multimodal_repo).expanduser().resolve()
-    transcribe_script = require_file(
-        args.multimodal_transcribe_script,
-        "Multimodal transcribe script",
-    )
-    module = load_transcribe_module(transcribe_script, multimodal_repo)
-    checkpoint_path = require_file(args.multimodal_checkpoint, "Multimodal checkpoint")
-    checkpoint = torch.load(checkpoint_path, map_location="cpu")
-    config = checkpoint.get("train_config")
-    if not isinstance(config, dict):
-        raise ValueError(f"Checkpoint has no train_config: {checkpoint_path}")
-    model = module.rebuild_model(
-        checkpoint,
-        device=device,
+def load_target_provider(args: argparse.Namespace, device: torch.device):
+    provider = MultimodalWhisperTargetProvider(
+        repo_root=str(Path(args.multimodal_repo).expanduser().resolve()),
+        transcribe_script=str(require_file(args.multimodal_transcribe_script, "Multimodal transcribe script")),
+        checkpoint_path=str(require_file(args.multimodal_checkpoint, "Multimodal checkpoint")),
         whisper_model=str(require_file(args.whisper_model, "Whisper model")),
         clip_model_name=str(Path(args.clip_model).expanduser().resolve()),
+        device=str(device),
     )
-    return model, config
+    return provider, provider.config
+
+
+def extract_whisper_word_probability_lookup(result: Dict[str, Any]) -> Dict[str, List[float]]:
+    lookup: Dict[str, List[float]] = {}
+    for segment in result.get("segments", []) or []:
+        for item in segment.get("words", []) or []:
+            word = str(item.get("word", "")).strip().lower()
+            if not word or "probability" not in item:
+                continue
+            lookup.setdefault(word, []).append(float(item["probability"]))
+    return lookup
 
 
 def load_assessment_runtime(
@@ -191,7 +178,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--num-dictionary-neighbors", type=int, default=2)
     parser.add_argument("--max-phoneme-distance", type=int, default=2)
     parser.add_argument("--diagnosis-good-threshold", type=float, default=8.0)
-    parser.add_argument("--diagnosis-margin", type=float, default=1.0)
+    parser.add_argument("--diagnosis-margin", type=float, default=0.1)
+    parser.add_argument(
+        "--contrastive-scoring",
+        choices=("semantic_cosine", "legacy_full_forward"),
+        default="semantic_cosine",
+    )
     parser.add_argument(
         "--fairseq-base-model",
         default=str(SCRIPT_DIR / "fairseq_hubert" / "hubert_base_ls960.pt"),
@@ -219,7 +211,7 @@ def main() -> None:
 
     audio_path = require_file(args.audio_path, "Audio")
     image_path = require_file(args.image_path, "Image")
-    target_model, target_config = load_target_model(args, device)
+    target_provider, target_config = load_target_provider(args, device)
     visual_scorer = CLIPVisualWordScorer(
         args.clip_model,
         device=str(device),
@@ -229,18 +221,18 @@ def main() -> None:
     wav = prepare_audio(audio_path)
 
     with torch.inference_mode():
-        target_result = target_model.transcribe(
-            str(audio_path),
-            image=str(image_path),
-            language="en",
-            task="transcribe",
-            fp16=device.type == "cuda",
-            verbose=None,
-        )
+        target_result = target_provider.generate(str(audio_path), str(image_path))
         intended_transcript = str(target_result.get("text", "")).strip()
-        competitor_transcript = str(
-            runtime["word_asr"].transcribe(wav, fp16=False)["text"]
-        ).strip()
+        try:
+            competitor_result = runtime["word_asr"].transcribe(
+                wav,
+                fp16=False,
+                word_timestamps=True,
+            )
+        except TypeError:
+            competitor_result = runtime["word_asr"].transcribe(wav, fp16=False)
+        competitor_transcript = str(competitor_result.get("text", "")).strip()
+        asr_probability_lookup = extract_whisper_word_probability_lookup(competitor_result)
         assessment = inference_one_seg(
             intended_transcript,
             competitor_transcript,
@@ -258,6 +250,8 @@ def main() -> None:
             max_phoneme_distance=args.max_phoneme_distance,
             diagnosis_good_threshold=args.diagnosis_good_threshold,
             diagnosis_margin=args.diagnosis_margin,
+            asr_word_probability_lookup=asr_probability_lookup,
+            contrastive_scoring=args.contrastive_scoring,
         )
 
     load_report = runtime["assessment_load_report"]
@@ -280,6 +274,15 @@ def main() -> None:
         warnings.append(
             "The assessment checkpoint was not trained with the V1 target/competitor contrastive loss; "
             "competitor diagnostics are structural smoke-test outputs only."
+        )
+    if not load_report.get("semantic_branch_trained", False):
+        warnings.append(
+            "The assessment checkpoint has no trained V2 tri-modal/evidence-gate weights; "
+            "consistency, confidence, and gate outputs are structural unless a V2 checkpoint is trained."
+        )
+    if not asr_probability_lookup:
+        warnings.append(
+            "Whisper word probabilities were unavailable; asr_confidence_mask is zero and ASR confidence loss/output is not supervised."
         )
     if not load_report["transformer_batch_first_trained"]:
         warnings.append(

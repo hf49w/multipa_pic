@@ -1,0 +1,1 @@
+python synthetic_v2_cpu_smoke_inline.py
