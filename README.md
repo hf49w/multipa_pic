@@ -141,6 +141,99 @@ Note:
 - This api works on open response. Please replace "sen_asr_s" with the target sentence if you want to test on closed response. 
 - One limitation of MultiPA is its ability to assess long utterances. First, MultiPA might fail to process a long utterance due to the GPU out-off-memory issue. In addition, its  generalization capabilities might be limited because it was trained on utterances shorter than 20 seconds. Therefore, an additional audio segmentation step is recommended when using MultiPA on long utterances. In the api.py, we implement a simple segmentation method based on whisper's results. Specifically, if a wave file is longer than 15 seconds, the model will work on whisper segments and merge (average) the results instead of processing the entire wave file at once.   
 
+### Target-aware multimodal smoke inference
+
+`run_multimodal_multipa.py` uses multimodal Whisper as the intended transcript,
+audio-only Whisper as the acoustic competitor, and CLIP image/text cosine
+similarity as `visual_word_score`.
+
+```bash
+python run_multimodal_multipa.py \
+  --audio-path /path/to/audio.wav \
+  --image-path /path/to/image.jpg \
+  --device cpu \
+  --output-json Results/multimodal_result.json
+```
+
+The original MultiPA checkpoint does not contain the new visual projection or
+MDD/phone heads. It can be loaded for compatibility testing, but the visual
+branch remains neutral, `word_mdd_prob` remains `0.5`, and `phone_accuracy`
+remains `1.0` until a new assessment checkpoint is trained.
+
+The public score output is limited to:
+
+- utterance: `accuracy`, `completeness`, `fluency`, `prosodic`, `total`
+- word: `word_total`
+- phone: `phone_accuracy`
+- extensions: `visual_word_score`, `word_mdd_prob`, `contrastive_diagnostics`
+
+`word_accuracy` remains an internal training signal for MDD and contrastive
+loss, but is not returned as a public score. `word_stress` is no longer
+returned. Completeness follows the original MultiPA forced-alignment duration
+rule and is emitted on a 0-10 scale.
+
+### Flickr8k iFlytek labels
+
+Build a JSONL manifest directly from the raw iFlytek XML:
+
+```bash
+python prepare_flickr8k_xfyun.py \
+  --score-root "D:\研究生\数据集\flickr_audio\_xfyun_ise_flickr8k" \
+  --audio-root "D:\研究生\数据集\flickr_audio\flickr_audio\wavs" \
+  --image-root "D:\研究生\数据集\Images"
+```
+
+Utterance scores and `word_total` use `score * 2`. Phone accuracy uses
+`clip(2 + gwpp / 5, 0, 2)`. iFlytek and Charsiu phones are aligned by time
+overlap, so compound symbols such as `DR` do not require a fragile symbol map.
+
+After extracting normal MultiPA features, precompute CLIP scores for both
+target and competitor words:
+
+```bash
+python prepare_visual_word_scores.py \
+  --manifest /path/to/multipa_manifest.jsonl \
+  --clip-model /mnt/d/model_cache/clip-vit-base-patch32 \
+  --device cpu
+```
+
+For a machine whose GPU is occupied, run the multimodal entry point with local
+caches only:
+
+```bash
+python run_multimodal_multipa.py ... --device cpu --offline
+```
+
+MDD training uses weak labels defined by `word_accuracy < threshold`. The V1
+defaults and contrastive feature generation are:
+
+```bash
+python get_training_features.py \
+  --max-competitors-per-word 3 \
+  --num-dictionary-neighbors 2 \
+  --max-phoneme-distance 2
+
+python model_assessment.py \
+  --mdd-threshold 8.0 \
+  --mdd-loss-weight 0.3 \
+  --contrast-good-threshold 8.0 \
+  --contrast-bad-threshold 6.0 \
+  --contrast-margin 1.0 \
+  --contrast-loss-weight 0.1 \
+  --competitor-feature-dir ./feature_base/competitors
+```
+
+The V1 hard-negative order is one aligned ASR word followed by up to two
+CMUdict phonetic neighbors. For words with accuracy at least 8, the target is
+trained to exceed every competitor by a margin of 1. For words with accuracy
+at most 6, reverse contrast is applied only to a different ASR-aligned word.
+Intermediate or ambiguous words receive no contrastive loss. Corrupted-target
+training is disabled in V1.
+
+Inference keeps the multimodal/image-supported word as the target. Competitors
+are ranked only for diagnosis; they never replace the target, and the
+contrastive sentence score is the mean of target-word scores only.
+
 Pretrained model:   
 Download pre-trained model: [Google Drive](https://drive.google.com/file/d/1Kpm3BeEh6Rh7JZ5tatyHMUMipuo0RYds/view?usp=sharing)  
 

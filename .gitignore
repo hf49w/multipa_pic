@@ -1,0 +1,17 @@
+# Python/runtime cache
+__pycache__/
+*.py[cod]
+
+# Logs and generated runtime output
+*.log
+webapp/tmp/
+
+# Large model/archive artifacts
+*.pt
+*.zip
+*.tar.gz
+model_assessment/PRO/best
+
+# Temporary extraction/download state
+_tmp_roberta_extract/
+*.baiduyun.uploading.cfg

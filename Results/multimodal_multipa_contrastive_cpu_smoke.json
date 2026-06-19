@@ -1,0 +1,448 @@
+{
+  "audio_path": "/mnt/d/研究生/数据集/flickr_audio/flickr_audio/wavs/1000268201_693b08cb0e_0.wav",
+  "image_path": "/mnt/d/研究生/数据集/flickr30k-images/1000268201.jpg",
+  "device": "cpu",
+  "intended_transcript": "a child in a pink dress is climbing up a set of stairs in an entryway",
+  "competitor_transcript": "A child in a pink dress is climbing up a set of stairs in an entryway.",
+  "visual_fuser": "attn_prefix",
+  "word_text": [
+    "a",
+    "child",
+    "in",
+    "a",
+    "pink",
+    "dress",
+    "is",
+    "climbing",
+    "up",
+    "a",
+    "set",
+    "of",
+    "stairs",
+    "in",
+    "an",
+    "entryway"
+  ],
+  "visual_word_score": [
+    0.20837341248989105,
+    0.24117037653923035,
+    0.22351525723934174,
+    0.20837341248989105,
+    0.2068605273962021,
+    0.2119172364473343,
+    0.21165373921394348,
+    0.22125336527824402,
+    0.1737363487482071,
+    0.20837341248989105,
+    0.2162032425403595,
+    0.22191473841667175,
+    0.2366141527891159,
+    0.22351525723934174,
+    0.2079046368598938,
+    0.26005545258522034
+  ],
+  "word_accuracy": [
+    9.320589065551758,
+    9.881141662597656,
+    10.189037322998047,
+    10.1019287109375,
+    8.538585662841797,
+    9.682417869567871,
+    9.856500625610352,
+    8.287918090820312,
+    10.140636444091797,
+    10.014799118041992,
+    9.465679168701172,
+    10.014723777770996,
+    9.355144500732422,
+    10.064984321594238,
+    9.576737403869629,
+    8.614324569702148
+  ],
+  "word_stress": [
+    9.877334594726562,
+    10.32595443725586,
+    10.306731224060059,
+    9.925734519958496,
+    10.084757804870605,
+    10.365142822265625,
+    10.448101043701172,
+    9.91030502319336,
+    10.16573429107666,
+    9.950830459594727,
+    10.258748054504395,
+    9.939973831176758,
+    10.18764877319336,
+    10.2078857421875,
+    10.139083862304688,
+    10.253941535949707
+  ],
+  "word_total": [
+    9.144308090209961,
+    9.887494087219238,
+    10.443155288696289,
+    9.723014831542969,
+    8.973133087158203,
+    9.824223518371582,
+    10.0194673538208,
+    9.141816139221191,
+    10.272893905639648,
+    9.583610534667969,
+    9.665144920349121,
+    9.949216842651367,
+    9.625052452087402,
+    10.32889175415039,
+    9.895210266113281,
+    9.109596252441406
+  ],
+  "word_mdd_prob": [
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.5
+  ],
+  "contrastive_diagnostics": {
+    "sentence_target_accuracy": 9.569071769714355,
+    "word_diagnostics": [
+      {
+        "target_word": "a",
+        "target_score": 9.320589065551758,
+        "best_competitor": {
+          "word": "ae",
+          "source": "dictionary",
+          "is_asr": false,
+          "score": 8.655162811279297
+        },
+        "competitors": [
+          {
+            "word": "ae",
+            "source": "dictionary",
+            "is_asr": false,
+            "score": 8.655162811279297
+          }
+        ],
+        "diagnosis": "good"
+      },
+      {
+        "target_word": "child",
+        "target_score": 9.881141662597656,
+        "best_competitor": {
+          "word": "cheil",
+          "source": "dictionary",
+          "is_asr": false,
+          "score": 8.768505096435547
+        },
+        "competitors": [
+          {
+            "word": "cheil",
+            "source": "dictionary",
+            "is_asr": false,
+            "score": 8.768505096435547
+          }
+        ],
+        "diagnosis": "good"
+      },
+      {
+        "target_word": "in",
+        "target_score": 10.189037322998047,
+        "best_competitor": {
+          "word": "inn",
+          "source": "dictionary",
+          "is_asr": false,
+          "score": 9.857314109802246
+        },
+        "competitors": [
+          {
+            "word": "inn",
+            "source": "dictionary",
+            "is_asr": false,
+            "score": 9.857314109802246
+          }
+        ],
+        "diagnosis": "good"
+      },
+      {
+        "target_word": "a",
+        "target_score": 10.1019287109375,
+        "best_competitor": {
+          "word": "ae",
+          "source": "dictionary",
+          "is_asr": false,
+          "score": 9.474352836608887
+        },
+        "competitors": [
+          {
+            "word": "ae",
+            "source": "dictionary",
+            "is_asr": false,
+            "score": 9.474352836608887
+          }
+        ],
+        "diagnosis": "good"
+      },
+      {
+        "target_word": "pink",
+        "target_score": 8.538585662841797,
+        "best_competitor": {
+          "word": "bink",
+          "source": "dictionary",
+          "is_asr": false,
+          "score": 8.577554702758789
+        },
+        "competitors": [
+          {
+            "word": "bink",
+            "source": "dictionary",
+            "is_asr": false,
+            "score": 8.577554702758789
+          }
+        ],
+        "diagnosis": "good"
+      },
+      {
+        "target_word": "dress",
+        "target_score": 9.682417869567871,
+        "best_competitor": {
+          "word": "bress",
+          "source": "dictionary",
+          "is_asr": false,
+          "score": 9.20244312286377
+        },
+        "competitors": [
+          {
+            "word": "bress",
+            "source": "dictionary",
+            "is_asr": false,
+            "score": 9.20244312286377
+          }
+        ],
+        "diagnosis": "good"
+      },
+      {
+        "target_word": "is",
+        "target_score": 9.856500625610352,
+        "best_competitor": {
+          "word": "as",
+          "source": "dictionary",
+          "is_asr": false,
+          "score": 9.306427001953125
+        },
+        "competitors": [
+          {
+            "word": "as",
+            "source": "dictionary",
+            "is_asr": false,
+            "score": 9.306427001953125
+          }
+        ],
+        "diagnosis": "good"
+      },
+      {
+        "target_word": "climbing",
+        "target_score": 8.287918090820312,
+        "best_competitor": {
+          "word": "claiming",
+          "source": "dictionary",
+          "is_asr": false,
+          "score": 9.351201057434082
+        },
+        "competitors": [
+          {
+            "word": "claiming",
+            "source": "dictionary",
+            "is_asr": false,
+            "score": 9.351201057434082
+          }
+        ],
+        "diagnosis": "good"
+      },
+      {
+        "target_word": "up",
+        "target_score": 10.140636444091797,
+        "best_competitor": {
+          "word": "upp",
+          "source": "dictionary",
+          "is_asr": false,
+          "score": 9.780586242675781
+        },
+        "competitors": [
+          {
+            "word": "upp",
+            "source": "dictionary",
+            "is_asr": false,
+            "score": 9.780586242675781
+          }
+        ],
+        "diagnosis": "good"
+      },
+      {
+        "target_word": "a",
+        "target_score": 10.014799118041992,
+        "best_competitor": {
+          "word": "ae",
+          "source": "dictionary",
+          "is_asr": false,
+          "score": 9.408414840698242
+        },
+        "competitors": [
+          {
+            "word": "ae",
+            "source": "dictionary",
+            "is_asr": false,
+            "score": 9.408414840698242
+          }
+        ],
+        "diagnosis": "good"
+      },
+      {
+        "target_word": "set",
+        "target_score": 9.465679168701172,
+        "best_competitor": {
+          "word": "sette",
+          "source": "dictionary",
+          "is_asr": false,
+          "score": 8.327703475952148
+        },
+        "competitors": [
+          {
+            "word": "sette",
+            "source": "dictionary",
+            "is_asr": false,
+            "score": 8.327703475952148
+          }
+        ],
+        "diagnosis": "good"
+      },
+      {
+        "target_word": "of",
+        "target_score": 10.014723777770996,
+        "best_competitor": {
+          "word": "an",
+          "source": "dictionary",
+          "is_asr": false,
+          "score": 9.199003219604492
+        },
+        "competitors": [
+          {
+            "word": "an",
+            "source": "dictionary",
+            "is_asr": false,
+            "score": 9.199003219604492
+          }
+        ],
+        "diagnosis": "good"
+      },
+      {
+        "target_word": "stairs",
+        "target_score": 9.355144500732422,
+        "best_competitor": {
+          "word": "stares",
+          "source": "dictionary",
+          "is_asr": false,
+          "score": 8.507270812988281
+        },
+        "competitors": [
+          {
+            "word": "stares",
+            "source": "dictionary",
+            "is_asr": false,
+            "score": 8.507270812988281
+          }
+        ],
+        "diagnosis": "good"
+      },
+      {
+        "target_word": "in",
+        "target_score": 10.064984321594238,
+        "best_competitor": {
+          "word": "inn",
+          "source": "dictionary",
+          "is_asr": false,
+          "score": 9.718138694763184
+        },
+        "competitors": [
+          {
+            "word": "inn",
+            "source": "dictionary",
+            "is_asr": false,
+            "score": 9.718138694763184
+          }
+        ],
+        "diagnosis": "good"
+      },
+      {
+        "target_word": "an",
+        "target_score": 9.576737403869629,
+        "best_competitor": {
+          "word": "en",
+          "source": "dictionary",
+          "is_asr": false,
+          "score": 8.796456336975098
+        },
+        "competitors": [
+          {
+            "word": "en",
+            "source": "dictionary",
+            "is_asr": false,
+            "score": 8.796456336975098
+          }
+        ],
+        "diagnosis": "good"
+      },
+      {
+        "target_word": "entryway",
+        "target_score": 8.614324569702148,
+        "best_competitor": {
+          "word": "entries",
+          "source": "dictionary",
+          "is_asr": false,
+          "score": 8.357983589172363
+        },
+        "competitors": [
+          {
+            "word": "entries",
+            "source": "dictionary",
+            "is_asr": false,
+            "score": 8.357983589172363
+          }
+        ],
+        "diagnosis": "good"
+      }
+    ]
+  },
+  "utterance_scores": {
+    "accuracy": 8.692079544067383,
+    "fluency": 9.568538665771484,
+    "prosodic": 8.873303413391113,
+    "total": 8.683955192565918
+  },
+  "assessment_load_report": {
+    "missing_keys": [
+      "visual_word_projection.weight",
+      "word_mdd.weight",
+      "word_mdd.bias"
+    ],
+    "unexpected_keys": [],
+    "visual_branch_trained": false,
+    "mdd_head_trained": false,
+    "contrastive_trained": false,
+    "training_config": {}
+  },
+  "warnings": [
+    "The assessment checkpoint predates visual_word_score training; visual scores are computed but the zero-initialized visual projection does not change ratings.",
+    "The assessment checkpoint has no trained MDD head; word_mdd_prob is the neutral 0.5 smoke-test output.",
+    "The assessment checkpoint was not trained with the V1 target/competitor contrastive loss; competitor diagnostics are structural smoke-test outputs only."
+  ]
+}

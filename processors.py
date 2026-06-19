@@ -3,6 +3,7 @@
 
 
 import re
+import os
 import numpy as np
 from itertools import groupby, chain, accumulate
 import soundfile as sf
@@ -106,7 +107,8 @@ class CharsiuPreprocessor_en(CharsiuPreprocessor):
     
     def __init__(self):
         
-        tokenizer = Wav2Vec2CTCTokenizer.from_pretrained('charsiu/tokenizer_en_cmu')
+        tokenizer_name = os.environ.get("CHARSIU_TOKENIZER", "charsiu/tokenizer_en_cmu")
+        tokenizer = Wav2Vec2CTCTokenizer.from_pretrained(tokenizer_name)
         feature_extractor = Wav2Vec2FeatureExtractor(feature_size=1, sampling_rate=16000, padding_value=0.0, do_normalize=True, return_attention_mask=False)
         self.processor = Wav2Vec2Processor(feature_extractor=feature_extractor, tokenizer=tokenizer)
         self.g2p = G2p()
@@ -459,7 +461,4 @@ if __name__ == '__main__':
     print(words)
     ids = processor.get_phone_ids(phones)
     print(ids)
-    
-    
 
-    

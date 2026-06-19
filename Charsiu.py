@@ -7,10 +7,18 @@ import torch
 from itertools import groupby
 sys.path.append('src/')
 import numpy as np
+import transformers.modeling_utils as hf_modeling_utils
+import transformers.utils.import_utils as hf_import_utils
 #sys.path.insert(0,'src')
 from models import Wav2Vec2ForAttentionAlignment, Wav2Vec2ForFrameClassification, Wav2Vec2ForCTC
 from utils import seq2duration,forced_align,duration2textgrid,word2textgrid
 from processors import CharsiuPreprocessor_zh, CharsiuPreprocessor_en
+
+
+# This project loads trusted local/Hugging Face checkpoints with torch<2.6.
+hf_import_utils.check_torch_load_is_safe = lambda: None
+if hasattr(hf_modeling_utils, 'check_torch_load_is_safe'):
+    hf_modeling_utils.check_torch_load_is_safe = lambda: None
 
 processors = {'zh':CharsiuPreprocessor_zh,
               'en':CharsiuPreprocessor_en}

@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MultiPA Web</title>
+  <style>
+    :root {
+      --bg: #f3efe6;
+      --panel: rgba(255,255,255,0.82);
+      --line: rgba(44, 62, 80, 0.18);
+      --text: #16202a;
+      --muted: #556270;
+      --accent: #c25b2a;
+      --accent-2: #1f6c5b;
+      --danger: #b23b3b;
+      --shadow: 0 18px 50px rgba(32, 43, 56, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(194,91,42,0.18), transparent 32%),
+        radial-gradient(circle at top right, rgba(31,108,91,0.18), transparent 28%),
+        linear-gradient(180deg, #f7f1e6 0%, #efe7d7 100%);
+    }
+
+    .shell {
+      width: min(1120px, calc(100vw - 32px));
+      margin: 28px auto;
+      display: grid;
+      gap: 20px;
+    }
+
+    .hero,
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .hero {
+      padding: 28px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(30px, 5vw, 54px);
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+
+    .hero p,
+    .subtext,
+    .meta {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 20px;
+    }
+
+    .panel {
+      padding: 22px;
+    }
+
+    .panel h2 {
+      margin: 0 0 16px;
+      font-size: 18px;
+    }
+
+    .stack {
+      display: grid;
+      gap: 14px;
+    }
+
+    label {
+      display: grid;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    input[type="file"],
+    textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      background: rgba(255,255,255,0.9);
+      color: var(--text);
+      font: inherit;
+    }
+
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 18px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.16s ease, opacity 0.16s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: 0.6; cursor: wait; transform: none; }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .primary { background: var(--accent); color: #fff; }
+    .secondary { background: var(--accent-2); color: #fff; }
+
+    .status {
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.74);
+      border: 1px solid var(--line);
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.6;
+    }
+
+    .status.error {
+      border-color: rgba(178,59,59,0.24);
+      color: var(--danger);
+      background: rgba(255,240,240,0.92);
+    }
+
+    .scores {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .score {
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.86);
+      border: 1px solid var(--line);
+    }
+
+    .score .name {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    .score .value {
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+    }
+
+    .words {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .word {
+      min-width: 132px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.86);
+      border: 1px solid var(--line);
+    }
+
+    .word strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    pre {
+      margin: 0;
+      padding: 16px;
+      border-radius: 16px;
+      overflow: auto;
+      background: #111822;
+      color: #f7f7f2;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .scores {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .shell {
+        width: min(100vw - 20px, 1120px);
+        margin: 10px auto 24px;
+      }
+
+      .hero,
+      .panel {
+        padding: 18px;
+        border-radius: 18px;
+      }
+
+      .scores {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="hero">
+      <p class="meta">MultiPA / Browser Wrapper</p>
+      <h1>用浏览器调 MultiPA</h1>
+      <p>先由本地 MultiPA 模型给出句子级和逐词级评分，再把这些结果组织成提示词发送给大模型，生成面向学生的发音反馈。</p>
+      <p class="subtext">注意：第一次加载仍然会比较慢。建议先点“预加载模型”，等状态里的 <code>load_stage</code> 变成 <code>Models ready</code> 再评测。</p>
+    </section>
+
+    <section class="grid">
+      <div class="panel">
+        <h2>提交音频</h2>
+        <form id="predict-form" class="stack">
+          <label>
+            选择 WAV 文件
+            <input id="audio-file" name="file" type="file" accept=".wav,audio/wav" required>
+          </label>
+
+          <label>
+            参考文本（可选）
+            <textarea id="reference-text" name="reference_text" placeholder="留空时走 open-response；填写后走 closed-response（短音频更稳）"></textarea>
+          </label>
+
+          <div class="actions">
+            <button class="secondary" type="button" id="load-btn">预加载模型</button>
+            <button class="primary" type="submit" id="submit-btn">开始评测</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h2>服务状态</h2>
+        <div id="service-status" class="status">正在检查后端状态...</div>
+      </div>
+    </section>
+
+    <section class="panel stack">
+      <h2>结果</h2>
+      <div id="result-status" class="status">还没有结果。</div>
+
+      <div id="score-grid" class="scores" hidden>
+        <div class="score"><span class="name">Accuracy</span><span class="value" id="score-acc">-</span></div>
+        <div class="score"><span class="name">Completeness</span><span class="value" id="score-completeness">-</span></div>
+        <div class="score"><span class="name">Fluency</span><span class="value" id="score-fluency">-</span></div>
+        <div class="score"><span class="name">Prosodic</span><span class="value" id="score-prosodic">-</span></div>
+        <div class="score"><span class="name">Total</span><span class="value" id="score-total">-</span></div>
+      </div>
+
+      <div id="transcripts" class="stack" hidden>
+        <div class="status"><strong>Sentence Transcript</strong><div id="transcript-s"></div></div>
+        <div class="status"><strong>Word Transcript</strong><div id="transcript-w"></div></div>
+      </div>
+
+      <div id="llm-panel" hidden>
+        <h2>大模型反馈</h2>
+        <div id="llm-feedback" class="status">-</div>
+      </div>
+
+      <div id="words-panel" hidden>
+        <h2>逐词结果</h2>
+        <div id="words" class="words"></div>
+      </div>
+
+      <div>
+        <h2>原始 JSON</h2>
+        <pre id="raw-json">{}</pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const serviceStatus = document.getElementById("service-status");
+    const resultStatus = document.getElementById("result-status");
+    const rawJson = document.getElementById("raw-json");
+    const form = document.getElementById("predict-form");
+    const submitBtn = document.getElementById("submit-btn");
+    const loadBtn = document.getElementById("load-btn");
+    const scoreGrid = document.getElementById("score-grid");
+    const transcripts = document.getElementById("transcripts");
+    const wordsPanel = document.getElementById("words-panel");
+    const wordsEl = document.getElementById("words");
+    const llmPanel = document.getElementById("llm-panel");
+    const llmFeedback = document.getElementById("llm-feedback");
+    let healthPollTimer = null;
+
+    function setStatus(target, message, isError = false) {
+      target.textContent = message;
+      target.classList.toggle("error", isError);
+    }
+
+    function formatNumber(value) {
+      if (typeof value !== "number" || Number.isNaN(value)) return "-";
+      return value.toFixed(2);
+    }
+
+    function scheduleHealthPoll(delayMs = 1500) {
+      if (healthPollTimer) {
+        clearTimeout(healthPollTimer);
+      }
+      healthPollTimer = setTimeout(() => refreshHealth(), delayMs);
+    }
+
+    async function refreshHealth() {
+      try {
+        const response = await fetch("/api/health");
+        const data = await response.json();
+        const loadState = data.load_state || {};
+        const lines = [
+          `status: ${data.status}`,
+          `loaded: ${data.loaded}`,
+          `load_state: ${loadState.state ?? "-"}`,
+          `load_stage: ${loadState.stage ?? "-"}`,
+          `started_at: ${loadState.started_at ?? "-"}`,
+          `updated_at: ${loadState.updated_at ?? "-"}`,
+          `finished_at: ${loadState.finished_at ?? "-"}`,
+          `device: ${data.device ?? "-"}`,
+          `python_executable: ${data.python_executable ?? "-"}`,
+          `llm_feedback_enabled: ${data.config?.llm_feedback_enabled ?? "-"}`,
+          `llm_feedback_configured: ${data.config?.llm_feedback_configured ?? "-"}`,
+          `llm_model: ${data.config?.llm_model ?? "-"}`,
+          `llm_base_url: ${data.config?.llm_base_url ?? "-"}`,
+        ];
+
+        if (loadState.error) lines.push(`load_error: ${loadState.error}`);
+        if (data.load_error) lines.push(`load_error: ${data.load_error}`);
+
+        setStatus(serviceStatus, lines.join("\n"), !response.ok);
+
+        const isLoading = loadState.state === "loading";
+        loadBtn.disabled = isLoading;
+        if (isLoading) {
+          scheduleHealthPoll(1500);
+        }
+      } catch (error) {
+        setStatus(serviceStatus, `后端不可用: ${error}`, true);
+      }
+    }
+
+    async function loadModels() {
+      loadBtn.disabled = true;
+      setStatus(serviceStatus, "正在后台加载模型，页面会自动显示当前阶段。首次加载可能需要几分钟。");
+
+      try {
+        const response = await fetch("/api/load", { method: "POST" });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.detail || "load failed");
+        }
+        await refreshHealth();
+        scheduleHealthPoll(1000);
+      } catch (error) {
+        setStatus(serviceStatus, `模型加载失败: ${error}`, true);
+      }
+    }
+
+    function renderLlmFeedback(llm) {
+      llmPanel.hidden = false;
+      if (!llm) {
+        setStatus(llmFeedback, "没有返回大模型反馈。", false);
+        return;
+      }
+
+      if (llm.status === "ok") {
+        setStatus(llmFeedback, llm.text || "-", false);
+        return;
+      }
+
+      if (llm.status === "not_configured") {
+        setStatus(llmFeedback, llm.message || "大模型未配置。", false);
+        return;
+      }
+
+      if (llm.status === "disabled") {
+        setStatus(llmFeedback, "大模型反馈功能已关闭。", false);
+        return;
+      }
+
+      setStatus(llmFeedback, llm.error || "大模型反馈失败。", true);
+    }
+
+    function renderResult(payload) {
+      const result = payload.result || {};
+      const utterance = result.utterance_scores || {};
+
+      document.getElementById("score-acc").textContent = formatNumber(utterance.accuracy);
+      document.getElementById("score-completeness").textContent = formatNumber(utterance.completeness);
+      document.getElementById("score-fluency").textContent = formatNumber(utterance.fluency);
+      document.getElementById("score-prosodic").textContent = formatNumber(utterance.prosodic);
+      document.getElementById("score-total").textContent = formatNumber(utterance.total);
+      scoreGrid.hidden = false;
+
+      document.getElementById("transcript-s").textContent = result.transcript_S || "-";
+      document.getElementById("transcript-w").textContent = result.transcript_W || "-";
+      transcripts.hidden = false;
+
+      renderLlmFeedback(result.llm_feedback);
+
+      wordsEl.innerHTML = "";
+      const words = result.word_text || [];
+      const total = result.word_total || [];
+      const mdd = result.word_mdd_prob || [];
+      const visual = result.visual_word_score || [];
+      for (let i = 0; i < words.length; i += 1) {
+        const card = document.createElement("div");
+        card.className = "word";
+        card.innerHTML = `
+          <strong>${words[i]}</strong>
+          <div>total: ${formatNumber(Number(total[i]))}</div>
+          <div>mdd: ${formatNumber(Number(mdd[i]))}</div>
+          <div>visual: ${formatNumber(Number(visual[i]))}</div>
+        `;
+        wordsEl.appendChild(card);
+      }
+      wordsPanel.hidden = words.length === 0;
+
+      setStatus(
+        resultStatus,
+        `评测完成\nmode: ${result.mode || "-"}\nfilename: ${payload.input?.filename || "-"}`,
+        false
+      );
+      rawJson.textContent = JSON.stringify(payload, null, 2);
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const fileInput = document.getElementById("audio-file");
+      const referenceText = document.getElementById("reference-text").value || "";
+      if (!fileInput.files.length) {
+        setStatus(resultStatus, "请先选择一个 .wav 文件。", true);
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+      formData.append("reference_text", referenceText);
+
+      submitBtn.disabled = true;
+      setStatus(resultStatus, "正在推理。如果模型还没准备好，请先点击“预加载模型”，等待 load_stage 变成 Models ready。");
+      rawJson.textContent = "{}";
+      scoreGrid.hidden = true;
+      transcripts.hidden = true;
+      wordsPanel.hidden = true;
+      llmPanel.hidden = true;
+
+      try {
+        const response = await fetch("/api/predict", {
+          method: "POST",
+          body: formData,
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.detail || "predict failed");
+        }
+        renderResult(data);
+        await refreshHealth();
+      } catch (error) {
+        setStatus(resultStatus, `推理失败: ${error}`, true);
+        await refreshHealth();
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    loadBtn.addEventListener("click", loadModels);
+    refreshHealth();
+  </script>
+</body>
+</html>

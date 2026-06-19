@@ -16,9 +16,9 @@ from dataclasses import dataclass
 from utils_assessment import *
 from model_assessment import PronunciationPredictor
 from Charsiu import charsiu_forced_aligner
+from run_selected_multipa import predict_one_file as predict_one_file_v2
 
 gc.collect()
-torch.cuda.empty_cache()
 
 SSL_OUT_DIM = 768
 TEXT_OUT_DIM = 768
@@ -143,6 +143,18 @@ def predict_one_file(filepath,  whisper_model_s, whisper_model_w, word_model):
             return results
             
 
+def predict_one_file(filepath, whisper_model_s, whisper_model_w, word_model):
+    runtime = {
+        "whisper_model_s": whisper_model_s,
+        "whisper_model_w": whisper_model_w,
+        "word_model": word_model,
+        "alignment_model": aligment_model,
+        "assessment_model": assessment_model,
+        "device": device,
+    }
+    return predict_one_file_v2(filepath, runtime)
+
+
 parser = argparse.ArgumentParser()
 parser.add_argument('--fairseq_base_model', type=str, default='./fairseq_hubert/hubert_base_ls960.pt', help='Path to pretrained fairseq hubert model.')
 parser.add_argument('--fairseq_roberta', type=str, default='./fairseq_roberta', help='Path to pretrained fairseq roberta.')
@@ -183,5 +195,3 @@ for filepath in filepath_list:
     results = predict_one_file(filepath, whisper_model_s, whisper_model_w, word_model)
     print('Process time:', time.time()-s)
     print(results)
-
-

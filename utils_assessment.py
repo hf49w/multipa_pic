@@ -18,7 +18,10 @@ def fit_one_hot(inputlist):
 """
 load the cumdict and convert it to dict for shorter processing time
 """
-nltk.download('cmudict')
+try:
+    nltk.data.find('corpora/cmudict')
+except LookupError:
+    nltk.download('cmudict')
 all_phonemes = set()
 entries = cmudict.entries()
 cmudict_dict = {entry[0].lower(): entry[1] for entry in entries}
@@ -29,6 +32,16 @@ all_phonemes = list(all_phonemes)
 all_phonemes.append('')
 all_phonemes = fit_one_hot(all_phonemes)
 phone_vector_dimension = len(all_phonemes.keys())
+
+
+def ensure_spacy_tokenizer_compat():
+    """Patch fairseq's old spaCy tokenizer hook for newer spaCy releases."""
+    try:
+        from spacy.lang.en import English
+    except ImportError:
+        return
+    if not hasattr(English.Defaults, "create_tokenizer"):
+        English.Defaults.create_tokenizer = staticmethod(lambda nlp: English().tokenizer)
 
 
 def get_filepaths(directory, format='.wav'):
@@ -394,6 +407,7 @@ def get_roberta_word_embed(word_list, num_of_token, roberta):
     sen_vec: np.ndarray, [shape=(num_of_token, 768)]
         word-by-word roberta embedding
     """
+    ensure_spacy_tokenizer_compat()
     sen_vec = np.zeros((num_of_token, 768))
 
     for w_idx, the_word_list in enumerate(word_list):
@@ -431,7 +445,14 @@ def get_match_index(pred_words, words):
     return selected_idx
 
 
-def feature_extraction(audio, gt_sen, asr_sen, alignment_model, word_model):
+def feature_extraction(
+    audio,
+    gt_sen,
+    asr_sen,
+    alignment_model,
+    word_model,
+    return_details=False,
+):
     """
     extract features for the assessment model
     Parameters
@@ -473,10 +494,30 @@ def feature_extraction(audio, gt_sen, asr_sen, alignment_model, word_model):
     selected_idx_asr = get_match_index(pred_words_asr, words_asr)
     pred_words_asr = np.asarray(pred_words_asr)
     pred_words_asr = pred_words_asr[selected_idx_asr]
-    gt_word_list, asr_word_list, features_w, phonevector, _ = get_word_alignment_features(pred_words_gt, pred_words_asr)
+    gt_word_list, asr_word_list, features_w, phonevector, asr_wordidx_list = get_word_alignment_features(pred_words_gt, pred_words_asr)
     
     num_of_token = len(selected_idx_gt)
     gt_word_embed =  get_roberta_word_embed(gt_word_list, num_of_token, word_model)
     asr_word_embed = get_roberta_word_embed(asr_word_list, num_of_token, word_model)
     
-    return pred_words_gt, features_p, features_w, phonevector, gt_word_embed, asr_word_embed, word_phone_map_gt
+    outputs = (
+        pred_words_gt,
+        features_p,
+        features_w,
+        phonevector,
+        gt_word_embed,
+        asr_word_embed,
+        word_phone_map_gt,
+    )
+    if return_details:
+        details = {
+            "target_words": [words[0] for words in gt_word_list],
+            "aligned_asr_words": asr_word_list,
+            "asr_word_indices": asr_wordidx_list,
+            "target_phone_alignment": [
+                (float(phone[0]), float(phone[1]), str(phone[2]))
+                for phone in pred_phones_gt
+            ],
+        }
+        return outputs + (details,)
+    return outputs

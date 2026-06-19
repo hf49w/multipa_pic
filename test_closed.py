@@ -14,9 +14,9 @@ from dataclasses import dataclass
 from utils_assessment import *
 from model_assessment import PronunciationPredictor
 from Charsiu import charsiu_forced_aligner
+from xfyun_scores import completeness_from_alignment
 
 gc.collect()
-torch.cuda.empty_cache()
 
 def main():
     parser = argparse.ArgumentParser()
@@ -109,28 +109,27 @@ def main():
                 asr_word_embed = torch.from_numpy(asr_word_embed).to(device).float().unsqueeze(0) 
                 wav = wav.to(device).unsqueeze(0)
 
-                score_A, score_F, score_P, score_T, w_acc, w_stress, w_total = assessment_model(wav, asr_word_embed, gt_word_embed, features_p, features_w, phonevector, word_phone_map, timesplit)
-                score_A = score_A.cpu().detach().numpy()[0]
-                score_F = score_F.cpu().detach().numpy()[0]
-                score_P = score_P.cpu().detach().numpy()[0]
-                score_T = score_T.cpu().detach().numpy()[0] 
-                w_a = w_acc.cpu().detach().numpy()[0]
-                w_s = w_stress.cpu().detach().numpy()[0]
-                w_t = w_total.cpu().detach().numpy()[0]
-                
-                w_a = ','.join([str(num) for num in w_a])
-                w_s = ','.join([str(num) for num in w_s])
+                outputs = assessment_model(wav, asr_word_embed, gt_word_embed, features_p, features_w, phonevector, word_phone_map, timesplit)
+                score_A = outputs.utterance_accuracy.cpu().detach().numpy()[0]
+                score_C = completeness_from_alignment(pred_words_gt)
+                score_F = outputs.utterance_fluency.cpu().detach().numpy()[0]
+                score_P = outputs.utterance_prosodic.cpu().detach().numpy()[0]
+                score_T = outputs.utterance_total.cpu().detach().numpy()[0]
+                w_t = outputs.word_total.cpu().detach().numpy()[0]
+                p_a = outputs.phone_accuracy.cpu().detach().numpy()[0]
+
                 w_t = ','.join([str(num) for num in w_t])
+                p_a = ','.join([str(num) for num in p_a])
 
                 valid = 'T'
-                output = "{}; A:{}; F:{}; P:{}; T:{}; Valid:{}; ASR_s:{}; ASR_w:{}; w_a:{}; w_s:{}; w_t:{}; alignment:{}".format(filename, score_A, score_F, score_P, score_T, valid, sen_asr_s, sen_asr_w, w_a, w_s, w_t, pred_words_gt.tolist())
+                output = "{}; A:{}; C:{}; F:{}; P:{}; T:{}; Valid:{}; ASR_s:{}; ASR_w:{}; w_t:{}; p_a:{}; alignment:{}".format(filename, score_A, score_C, score_F, score_P, score_T, valid, sen_asr_s, sen_asr_w, w_t, p_a, pred_words_gt.tolist())
                 print(output)
                 prediction.write(output+'\n')
 
             except Exception as e:
                 print(e)
                 valid = 'F'
-                output = "{}; A:{}; F:{}; P:{}; T:{}; Valid:{}; ASR_s:{}; ASR_w:{}; w_a:{}; w_s:{}; w_t:{}; alignment:{}".format(filename, '', '', '', '', valid, sen_asr_s, sen_asr_w, '', '', '', '')
+                output = "{}; A:{}; C:{}; F:{}; P:{}; T:{}; Valid:{}; ASR_s:{}; ASR_w:{}; w_t:{}; p_a:{}; alignment:{}".format(filename, '', '', '', '', '', valid, sen_asr_s, sen_asr_w, '', '', '')
                 prediction.write(output+'\n')
                 continue
                
