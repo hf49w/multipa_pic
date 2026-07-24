@@ -215,17 +215,29 @@ in compatibility mode.
 ### Target-aware multimodal smoke inference
 
 `run_multimodal_multipa.py` uses a replaceable `IntendedTranscriptProvider`.
-The current provider is multimodal Whisper as the intended transcript, while
-audio-only Whisper remains the acoustic competitor. This ASR component is not a
+The default intended transcript provider is the A1 beam20 val-tuned post-rescore
+pipeline: A1 generates 20 candidates, A1/A5 and CLIP rescore them, and reranking
+uses fixed weights
+`0.5*asr_mean_logprob + 0.01*clip_zscore + 1.0*mbr_score + 0.5*A1_logprob + 0.05*A5_logprob`.
+A0/A2 and length score have zero weight and are not loaded as scoring models.
+Audio-only Whisper remains the acoustic competitor. This ASR component is not a
 permanent assessment-model dependency.
 
 ```bash
 python run_multimodal_multipa.py \
   --audio-path /path/to/audio.wav \
   --image-path /path/to/image.jpg \
+  --a1-pipeline-repo /disk5/cvlab/from252/custom-whisper-dev \
+  --a1-pipeline-python /disk5/cvlab/from252/envs/custom-whisper-mm/bin/python \
+  --a1-cuda-visible-devices 5 \
   --device cpu \
   --output-json Results/multimodal_result.json
 ```
+
+Use `--target-provider multimodal_whisper` only to reproduce the older
+temporary medium.en multimodal Whisper target generator. Use
+`--target-provider text --target-text "..."` for CPU-only structural smoke tests
+that should not invoke the external A1/A5 pipeline.
 
 The original MultiPA checkpoint does not contain the new V2 semantic,
 confidence, gate, MDD, or phone heads. It can be loaded with `strict=False` for
@@ -260,6 +272,34 @@ python prepare_flickr8k_xfyun.py \
 Utterance scores and `word_total` use `score * 2`. Phone accuracy uses
 `clip(2 + gwpp / 5, 0, 2)`. iFlytek and Charsiu phones are aligned by time
 overlap, so compound symbols such as `DR` do not require a fragile symbol map.
+
+Before V2 training, audit the fixed train/val/test split and any precomputed
+features:
+
+```bash
+cd /DATA_2/guest/MultiPA_pic
+
+TRAIN=/DATA_4/guest/custom-whisper/data/flickr8k/prepared/with_xfyun_ise/splits/by_image_id_seed42_val10_test10/train_manifest.jsonl
+VAL=/DATA_4/guest/custom-whisper/data/flickr8k/prepared/with_xfyun_ise/splits/by_image_id_seed42_val10_test10/val_manifest.jsonl
+TEST=/DATA_4/guest/custom-whisper/data/flickr8k/prepared/with_xfyun_ise/splits/by_image_id_seed42_val10_test10/test_manifest.jsonl
+
+PYTHONNOUSERSITE=1 /DATA_4/guest/envs/custom-whisper-mm/bin/python \
+  audit_flickr8k_v2_dataset.py \
+  --manifest train=$TRAIN \
+  --manifest val=$VAL \
+  --manifest test=$TEST \
+  --feature-root ./feature_base \
+  --semantic-feature-dir ./feature_base/multimodal_semantic \
+  --competitor-feature-dir ./feature_base/competitors \
+  --output-json Results/flickr8k_xfyun_v2_audit.json
+```
+
+The audit checks sample counts, missing audio/images, score availability, word
+and phone counts, word-accuracy distribution, MDD positive ratio, image-id
+leakage across splits, per-image sample counts, feature coverage, semantic
+feature version, CLIP embedding dimensions, ASR confidence masks, alignment
+confidence masks, and ASR-competitor coverage. If ASR word probabilities are
+not present, the report keeps that branch masked instead of fabricating labels.
 
 After extracting normal MultiPA features, precompute CLIP scores for both
 target and competitor words:

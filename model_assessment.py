@@ -256,6 +256,9 @@ class PronunciationPredictor(nn.Module):
         clip_projection_dim: int = 512,
         gate_temperature: float = 1.0,
         modality_dropout: float = 0.15,
+        use_v2_evidence: bool = True,
+        enable_visual_modality: bool = True,
+        gate_mode: str = "dynamic",
     ):
         super(PronunciationPredictor, self).__init__()
         self.ssl_model = ssl_model
@@ -265,6 +268,11 @@ class PronunciationPredictor(nn.Module):
         self.architecture_version = 2
         self.task_name = "visual_semantic_open_pronunciation_diagnosis"
         self.v2_heads_trained = True
+        self.use_v2_evidence = bool(use_v2_evidence)
+        self.enable_visual_modality = bool(enable_visual_modality)
+        if gate_mode not in {"dynamic", "static_uniform", "acoustic_only"}:
+            raise ValueError(f"Unsupported gate_mode: {gate_mode}")
+        self.gate_mode = gate_mode
         self.w_features_size = 10
         self.p_align_size = 9
         self.p_pred_size = 42
@@ -468,6 +476,8 @@ class PronunciationPredictor(nn.Module):
         else:
             has_clip_embeddings = has_clip_embeddings.to(device=device, dtype=torch.bool)
         visual_mask_words = visual_mask_words & has_clip_embeddings.unsqueeze(1)
+        if not self.enable_visual_modality:
+            visual_mask_words = torch.zeros_like(visual_mask_words, dtype=torch.bool)
 
         if asr_word_probability is None:
             asr_word_probability = torch.zeros((batch_size, word_count), device=device, dtype=dtype)
@@ -677,21 +687,33 @@ class PronunciationPredictor(nn.Module):
             ],
             dim=-1,
         )
-        gate_weights_tensor = self.evidence_gate(
-            evidence,
-            confidence_raw["stacked_confidences"],
-            consistency["s_image_text"],
-            consistency["s_audio_text"],
-            consistency["s_audio_image"],
-            consistency["tri_agreement"],
-            consistency["tri_disagreement"],
-            asr_target_agreement,
-            modality_mask=modality_mask,
-        )
+        if not self.enable_visual_modality:
+            modality_mask[:, :, 1] = False
+        gate_mask = modality_mask.clone()
+        gate_mask[:, :, 0] = True
+        if self.gate_mode == "acoustic_only" or not self.use_v2_evidence:
+            gate_weights_tensor = evidence.new_zeros(evidence.shape[:3])
+            gate_weights_tensor[:, :, 0] = 1.0
+        elif self.gate_mode == "static_uniform":
+            valid = gate_mask.to(dtype=evidence.dtype)
+            gate_weights_tensor = valid / valid.sum(dim=-1, keepdim=True).clamp_min(1.0)
+        else:
+            gate_weights_tensor = self.evidence_gate(
+                evidence,
+                confidence_raw["stacked_confidences"],
+                consistency["s_image_text"],
+                consistency["s_audio_text"],
+                consistency["s_audio_image"],
+                consistency["tri_agreement"],
+                consistency["tri_disagreement"],
+                asr_target_agreement,
+                modality_mask=gate_mask,
+            )
         evidence_fused = (gate_weights_tensor.unsqueeze(-1) * evidence).sum(dim=2)
         fusion = torch.cat([wav_aligned, gt_word_embed, asr_word_embed, features_w, features_p_aligned, phonevector], dim=2)  
         fusion = F.pad(fusion, (0, 1), mode='constant') # expand one dimension because original feature size is a prime number
-        fusion = fusion + self.evidence_delta(evidence_fused)
+        if self.use_v2_evidence:
+            fusion = fusion + self.evidence_delta(evidence_fused)
 
         fusion_word = self.fusion_layer_word(fusion)
         fusion_word = fusion_word.transpose(1, 2) 
@@ -873,6 +895,11 @@ def main():
         default='',
         help='Optional JSONL training manifest produced by prepare_flickr8k_xfyun.py.',
     )
+    parser.add_argument(
+        '--valid-manifest',
+        default='',
+        help='Optional JSONL validation manifest. If omitted, train-manifest is split by image_id.',
+    )
     parser.add_argument('--feature-root', default='./feature_base')
     parser.add_argument('--fairseq_base_model', default='./fairseq_hubert/hubert_base_ls960.pt', type=str, help='Path to pretrained fairseq base model')
     parser.add_argument('--finetune_from_checkpoint', type=str, required=False, help='Path to the checkpoint to finetune from')
@@ -923,6 +950,30 @@ def main():
     parser.add_argument('--gate-regularization-weight', type=float, default=0.01)
     parser.add_argument('--gate-temperature', type=float, default=1.0)
     parser.add_argument('--modality-dropout', type=float, default=0.15)
+    parser.add_argument('--phone-loss-weight', type=float, default=1.0)
+    parser.add_argument('--disable-v2-evidence', action='store_true')
+    parser.add_argument('--disable-visual-modality', action='store_true')
+    parser.add_argument(
+        '--gate-mode',
+        choices=('dynamic', 'static_uniform', 'acoustic_only'),
+        default='dynamic',
+    )
+    parser.add_argument('--experiment-name', default='')
+    parser.add_argument('--epochs', type=int, default=9)
+    parser.add_argument('--batch-size', type=int, default=2)
+    parser.add_argument('--num-workers', type=int, default=2)
+    parser.add_argument('--patience', type=int, default=2)
+    parser.add_argument(
+        '--amp',
+        action='store_true',
+        help='Use CUDA automatic mixed precision during training to reduce HuBERT activation memory.',
+    )
+    parser.add_argument(
+        '--dry-run-batches',
+        type=int,
+        default=0,
+        help='Run this many training batches, including backward/optimizer step, then exit without saving.',
+    )
 
     args = parser.parse_args()
     if not args.visual_word_score_dir:
@@ -943,8 +994,7 @@ def main():
     txtfiledir = args.txtfiledir
     my_checkpoint_dir = args.finetune_from_checkpoint
 
-    if not os.path.exists(ckptdir):
-        os.makedirs(os.path.join(ckptdir,'PRO'))
+    os.makedirs(os.path.join(ckptdir, 'PRO'), exist_ok=True)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print('DEVICE: ' + str(device))
@@ -958,7 +1008,11 @@ def main():
     input_list = load_training_manifest(training_source)
     random.shuffle(input_list)
 
-    trainlist, validlist = split_train_valid(input_list)
+    if args.valid_manifest:
+        trainlist = input_list
+        validlist = load_training_manifest(args.valid_manifest)
+    else:
+        trainlist, validlist = split_train_valid(input_list)
 
     SSL_OUT_DIM = 768
     TEXT_OUT_DIM = 768
@@ -973,7 +1027,13 @@ def main():
         competitor_feature_dir=args.competitor_feature_dir if use_contrastive else None,
         feature_root=args.feature_root,
     )
-    trainloader = DataLoader(trainset, batch_size=2, shuffle=True, num_workers=2, collate_fn=trainset.collate_fn)
+    trainloader = DataLoader(
+        trainset,
+        batch_size=args.batch_size,
+        shuffle=True,
+        num_workers=args.num_workers,
+        collate_fn=trainset.collate_fn,
+    )
     validset = MyDataset(
         wavdir,
         validlist,
@@ -982,7 +1042,13 @@ def main():
         competitor_feature_dir=args.competitor_feature_dir if use_contrastive else None,
         feature_root=args.feature_root,
     )
-    validloader = DataLoader(validset, batch_size=2, shuffle=True, num_workers=2, collate_fn=validset.collate_fn)
+    validloader = DataLoader(
+        validset,
+        batch_size=args.batch_size,
+        shuffle=True,
+        num_workers=args.num_workers,
+        collate_fn=validset.collate_fn,
+    )
 
     net = PronunciationPredictor(
         ssl_model,
@@ -991,6 +1057,9 @@ def main():
         clip_projection_dim=args.clip_projection_dim,
         gate_temperature=args.gate_temperature,
         modality_dropout=args.modality_dropout,
+        use_v2_evidence=not args.disable_v2_evidence,
+        enable_visual_modality=not args.disable_visual_modality,
+        gate_mode=args.gate_mode,
     )
     net = net.to(device)
 
@@ -1004,6 +1073,9 @@ def main():
 
     criterion = nn.MSELoss() 
     optimizer = optim.SGD(net.parameters(), lr=0.00005, momentum=0.7)
+    use_amp = bool(args.amp and device.type == 'cuda')
+    scaler = torch.cuda.amp.GradScaler(enabled=use_amp)
+    print('AMP:', use_amp)
     if args.mdd_pos_weight is None:
         all_word_scores = [
             score
@@ -1018,15 +1090,17 @@ def main():
     print('MDD POS WEIGHT:', mdd_pos_weight)
 
     PREV_VAL_LOSS=9999999999
-    orig_patience=2
+    orig_patience=args.patience
     patience=orig_patience
     
-    for epoch in range(1,10):
+    for epoch in range(1, args.epochs + 1):
         STEPS=0
         net.train()
         running_loss = 0.0
 
         for i, data in enumerate(tqdm(trainloader), 0):
+            if data is None:
+                continue
 
             wav, s_A, _, s_F, s_P, s_T, w_s_acc, w_s_total, p_s_accuracy, p_s_mask, timesplit, asr_word_embed, gt_word_embed, features_w, features_p, phonevector, word_phone_map, num_w, _, wavname, visual_word_score, competitor_batch, semantic_batch = data
             wav = wav.to(device)
@@ -1054,20 +1128,21 @@ def main():
             }
 
             wav_input = wav.squeeze(1)  
-            optimizer.zero_grad()
-            wav_embedding_raw = net.encode_audio(wav_input)
-            outputs = net.forward_from_audio(
-                wav_embedding_raw,
-                asr_word_embed,
-                gt_word_embed,
-                features_p,
-                features_w,
-                phonevector,
-                word_phone_map,
-                timesplit,
-                visual_word_score=visual_word_score,
-                semantic_features=semantic_batch,
-            )
+            optimizer.zero_grad(set_to_none=True)
+            with torch.cuda.amp.autocast(enabled=use_amp):
+                wav_embedding_raw = net.encode_audio(wav_input)
+                outputs = net.forward_from_audio(
+                    wav_embedding_raw,
+                    asr_word_embed,
+                    gt_word_embed,
+                    features_p,
+                    features_w,
+                    phonevector,
+                    word_phone_map,
+                    timesplit,
+                    visual_word_score=visual_word_score,
+                    semantic_features=semantic_batch,
+                )
             if outputs.word_accuracy_aux.shape[1]!=w_s_acc.shape[1]:
                 continue
             word_counts = torch.as_tensor(num_w, device=device, dtype=torch.long)
@@ -1152,6 +1227,8 @@ def main():
                 & semantic_batch['has_clip_embeddings'].unsqueeze(1).expand_as(outputs.word_total)
                 & word_mask
             )
+            if args.disable_visual_modality:
+                visual_word_mask = torch.zeros_like(visual_word_mask, dtype=torch.bool)
             loss_tri = tri_modal_contrastive_loss(
                 outputs.audio_semantic,
                 semantic_batch['clip_text_embedding'],
@@ -1173,31 +1250,36 @@ def main():
                 semantic_batch['alignment_confidence_mask'] & word_mask,
             )
             loss_conf = confidence_losses['total']
-            shuffled_semantic_batch, shuffled_visual_mask = build_shuffled_visual_semantic_batch(
-                semantic_batch,
-                word_mask,
-            )
-            if shuffled_visual_mask.any():
-                shuffled_outputs = net.forward_from_audio(
-                    wav_embedding_raw,
-                    asr_word_embed,
-                    gt_word_embed,
-                    features_p,
-                    features_w,
-                    phonevector,
-                    word_phone_map,
-                    timesplit,
-                    visual_word_score=visual_word_score,
-                    semantic_features=shuffled_semantic_batch,
+            if args.confidence_loss_weight != 0.0 or args.gate_regularization_weight != 0.0:
+                shuffled_semantic_batch, shuffled_visual_mask = build_shuffled_visual_semantic_batch(
+                    semantic_batch,
+                    word_mask,
                 )
-                loss_conf = loss_conf + visual_confidence_loss(
-                    shuffled_outputs.confidence_raw['visual_confidence_logit'],
-                    torch.zeros_like(shuffled_outputs.word_total),
-                    shuffled_visual_mask,
-                )
-                loss_gate_visual = shuffled_outputs.gate_weights['visual'].masked_select(
-                    shuffled_visual_mask
-                ).mean()
+                if args.disable_visual_modality:
+                    shuffled_visual_mask = torch.zeros_like(shuffled_visual_mask, dtype=torch.bool)
+                if shuffled_visual_mask.any():
+                    shuffled_outputs = net.forward_from_audio(
+                        wav_embedding_raw,
+                        asr_word_embed,
+                        gt_word_embed,
+                        features_p,
+                        features_w,
+                        phonevector,
+                        word_phone_map,
+                        timesplit,
+                        visual_word_score=visual_word_score,
+                        semantic_features=shuffled_semantic_batch,
+                    )
+                    loss_conf = loss_conf + visual_confidence_loss(
+                        shuffled_outputs.confidence_raw['visual_confidence_logit'],
+                        torch.zeros_like(shuffled_outputs.word_total),
+                        shuffled_visual_mask,
+                    )
+                    loss_gate_visual = shuffled_outputs.gate_weights['visual'].masked_select(
+                        shuffled_visual_mask
+                    ).mean()
+                else:
+                    loss_gate_visual = outputs.word_total.sum() * 0.0
             else:
                 loss_gate_visual = outputs.word_total.sum() * 0.0
             loss = (
@@ -1207,7 +1289,7 @@ def main():
                 + loss_T
                 + loss_wa
                 + loss_wt
-                + loss_phone
+                + args.phone_loss_weight * loss_phone
                 + args.mdd_loss_weight * loss_mdd
                 + args.contrast_loss_weight * loss_contrast
                 + args.tri_loss_weight * loss_tri
@@ -1215,10 +1297,24 @@ def main():
                 + args.gate_regularization_weight * loss_gate_visual
             )
 
-            loss.backward()
-            optimizer.step()
+            if use_amp:
+                scaler.scale(loss).backward()
+                scaler.step(optimizer)
+                scaler.update()
+            else:
+                loss.backward()
+                optimizer.step()
             STEPS += 1
             running_loss += loss.item()
+            if args.dry_run_batches > 0 and STEPS >= args.dry_run_batches:
+                print(
+                    'DRY RUN COMPLETE: '
+                    f'batches={STEPS} loss={loss.item():.6f} '
+                    f'loss_tri={loss_tri.item():.6f} '
+                    f'loss_conf={loss_conf.item():.6f} '
+                    f'loss_contrast={loss_contrast.item():.6f}'
+                )
+                return
 
         print('EPOCH: ' + str(epoch))
         print('AVG EPOCH TRAIN LOSS: ' + str(running_loss / STEPS))
@@ -1235,6 +1331,8 @@ def main():
             torch.cuda.synchronize() 
 
         for i, data in enumerate(validloader, 0):
+            if data is None:
+                continue
             VALSTEPS+=1
 
             wav, s_A, _, s_F, s_P, s_T, w_s_acc, w_s_total, p_s_accuracy, p_s_mask, timesplit, asr_word_embed, gt_word_embed, features_w, features_p, phonevector, word_phone_map, num_w, _, _, visual_word_score, competitor_batch, semantic_batch = data
@@ -1366,6 +1464,8 @@ def main():
                     & semantic_batch['has_clip_embeddings'].unsqueeze(1).expand_as(outputs.word_total)
                     & word_mask
                 )
+                if args.disable_visual_modality:
+                    visual_word_mask = torch.zeros_like(visual_word_mask, dtype=torch.bool)
                 loss_tri = tri_modal_contrastive_loss(
                     outputs.audio_semantic,
                     semantic_batch['clip_text_embedding'],
@@ -1387,31 +1487,36 @@ def main():
                     semantic_batch['alignment_confidence_mask'] & word_mask,
                 )
                 loss_conf = confidence_losses['total']
-                shuffled_semantic_batch, shuffled_visual_mask = build_shuffled_visual_semantic_batch(
-                    semantic_batch,
-                    word_mask,
-                )
-                if shuffled_visual_mask.any():
-                    shuffled_outputs = net.forward_from_audio(
-                        wav_embedding_raw,
-                        asr_word_embed,
-                        gt_word_embed,
-                        features_p,
-                        features_w,
-                        phonevector,
-                        word_phone_map,
-                        timesplit,
-                        visual_word_score=visual_word_score,
-                        semantic_features=shuffled_semantic_batch,
+                if args.confidence_loss_weight != 0.0 or args.gate_regularization_weight != 0.0:
+                    shuffled_semantic_batch, shuffled_visual_mask = build_shuffled_visual_semantic_batch(
+                        semantic_batch,
+                        word_mask,
                     )
-                    loss_conf = loss_conf + visual_confidence_loss(
-                        shuffled_outputs.confidence_raw['visual_confidence_logit'],
-                        torch.zeros_like(shuffled_outputs.word_total),
-                        shuffled_visual_mask,
-                    )
-                    loss_gate_visual = shuffled_outputs.gate_weights['visual'].masked_select(
-                        shuffled_visual_mask
-                    ).mean()
+                    if args.disable_visual_modality:
+                        shuffled_visual_mask = torch.zeros_like(shuffled_visual_mask, dtype=torch.bool)
+                    if shuffled_visual_mask.any():
+                        shuffled_outputs = net.forward_from_audio(
+                            wav_embedding_raw,
+                            asr_word_embed,
+                            gt_word_embed,
+                            features_p,
+                            features_w,
+                            phonevector,
+                            word_phone_map,
+                            timesplit,
+                            visual_word_score=visual_word_score,
+                            semantic_features=shuffled_semantic_batch,
+                        )
+                        loss_conf = loss_conf + visual_confidence_loss(
+                            shuffled_outputs.confidence_raw['visual_confidence_logit'],
+                            torch.zeros_like(shuffled_outputs.word_total),
+                            shuffled_visual_mask,
+                        )
+                        loss_gate_visual = shuffled_outputs.gate_weights['visual'].masked_select(
+                            shuffled_visual_mask
+                        ).mean()
+                    else:
+                        loss_gate_visual = outputs.word_total.sum() * 0.0
                 else:
                     loss_gate_visual = outputs.word_total.sum() * 0.0
                 loss = (
@@ -1421,7 +1526,7 @@ def main():
                     + loss_T
                     + loss_wa
                     + loss_wt
-                    + loss_phone
+                    + args.phone_loss_weight * loss_phone
                     + args.mdd_loss_weight * loss_mdd
                     + args.contrast_loss_weight * loss_contrast
                     + args.tri_loss_weight * loss_tri
@@ -1441,6 +1546,7 @@ def main():
                 'mdd_threshold': args.mdd_threshold,
                 'mdd_loss_weight': args.mdd_loss_weight,
                 'mdd_pos_weight': mdd_pos_weight,
+                'phone_loss_weight': args.phone_loss_weight,
                 'use_contrastive': use_contrastive,
                 'contrast_margin': args.contrast_margin,
                 'contrast_loss_weight': args.contrast_loss_weight,
@@ -1453,6 +1559,14 @@ def main():
                 'gate_regularization_weight': args.gate_regularization_weight,
                 'gate_temperature': args.gate_temperature,
                 'modality_dropout': args.modality_dropout,
+                'use_v2_evidence': not args.disable_v2_evidence,
+                'enable_visual_modality': not args.disable_visual_modality,
+                'gate_mode': args.gate_mode,
+                'experiment_name': args.experiment_name,
+                'epochs': args.epochs,
+                'batch_size': args.batch_size,
+                'num_workers': args.num_workers,
+                'patience': args.patience,
                 'clip_projection_dim': args.clip_projection_dim,
                 'architecture_version': 2,
                 'task_name': 'visual_semantic_open_pronunciation_diagnosis',

@@ -10,6 +10,7 @@ from tqdm import tqdm
 from utils_assessment import *
 from Charsiu import charsiu_forced_aligner
 from fairseq.models.roberta import RobertaModel
+from manifest_scores import attach_manifest_path, speechocean_like_from_manifest_row
 from contrastive_utils import (
       PhoneticNeighborIndex,
       build_competitor_feature_rows,
@@ -29,6 +30,12 @@ def create_dir(outputdir):
       if not os.path.exists(outputdir):
             os.makedirs(outputdir)
 
+def outputs_exist(wavname, output_dirs):
+      return all(
+            os.path.isfile(os.path.join(output_dir, wavname + '.pt'))
+            for output_dir in output_dirs
+      )
+
 def main():
       parser = argparse.ArgumentParser()
       parser.add_argument('--scores-json', default='./speechocean762/resource/scores.json')
@@ -41,12 +48,24 @@ def main():
       parser.add_argument('--num-dictionary-neighbors', type=int, default=2)
       parser.add_argument('--max-phoneme-distance', type=int, default=2)
       parser.add_argument('--semantic-feature-dir', default='')
+      parser.add_argument('--skip-existing', action='store_true')
+      parser.add_argument('--error-list', default='')
+      parser.add_argument('--num-shards', type=int, default=1)
+      parser.add_argument('--shard-index', type=int, default=0)
       args = parser.parse_args()
+      if args.num_shards < 1:
+            raise ValueError('--num-shards must be >= 1')
+      if args.shard_index < 0 or args.shard_index >= args.num_shards:
+            raise ValueError('--shard-index must satisfy 0 <= shard-index < num-shards')
 
 
       if args.train_list.lower().endswith('.jsonl'):
             with open(args.train_list, 'r', encoding='utf-8-sig') as handle:
-                  manifest_rows = [json.loads(line) for line in handle if line.strip()]
+                  manifest_rows = [
+                        attach_manifest_path(json.loads(line), args.train_list)
+                        for line in handle
+                        if line.strip()
+                  ]
             data = {row['key']: row for row in manifest_rows}
             train_list = sorted(data)
       else:
@@ -57,7 +76,19 @@ def main():
             for line in train_file:
                   wavname = line.split(';')[0].split('.')[0]
                   train_list.append(wavname)
-            train_list = list(set(train_list))
+            train_list = sorted(set(train_list))
+      if args.num_shards > 1:
+            original_count = len(train_list)
+            train_list = [
+                  wavname
+                  for index, wavname in enumerate(train_list)
+                  if index % args.num_shards == args.shard_index
+            ]
+            print(
+                  f'SHARD {args.shard_index}/{args.num_shards}: '
+                  f'{len(train_list)} of {original_count} items',
+                  flush=True,
+            )
 
       if Path(args.whisper_csv).is_file():
             df = pd.read_csv(args.whisper_csv)
@@ -95,17 +126,34 @@ def main():
       create_dir(outputdir_word_phone_map)
       create_dir(outputdir_competitors)
 
-      charsiu = charsiu_forced_aligner(aligner='charsiu/en_w2v2_fc_10ms')
+      required_output_dirs = [
+            outputdir_pred_words_gt,
+            outputdir_pred_phones_gt,
+            outputdir_features_p,
+            outputdir_features_w,
+            outputdir_phone_vector,
+            outputdir_gt_word_embed,
+            outputdir_asr_word_embed,
+            outputdir_word_phone_map,
+            outputdir_competitors,
+      ]
+
+      charsiu_aligner_path = os.environ.get("CHARSIU_ALIGNER", "charsiu/en_w2v2_fc_10ms")
+      charsiu = charsiu_forced_aligner(aligner=charsiu_aligner_path)
       roberta = RobertaModel.from_pretrained('./fairseq_roberta', checkpoint_file='model.pt')
       roberta.eval()
       neighbor_index = PhoneticNeighborIndex()
       
-      error_list = open('error_list.txt','w')
+      error_list_path = args.error_list or os.path.join(args.feature_root, 'error_list.txt')
+      error_list = open(error_list_path,'w')
       for wavname in tqdm(train_list):
+            if args.skip_existing and outputs_exist(wavname, required_output_dirs):
+                  continue
             try:      
-                  wavpath = os.path.join(wav_dir , wavname+'.wav')
+                  wavpath = str(data[wavname].get('wav_path') or os.path.join(wav_dir , wavname+'.wav'))
                   gt_sen_list = []
-                  for word in data[wavname]['words']:
+                  score_row = speechocean_like_from_manifest_row(data[wavname])
+                  for word in score_row['words']:
                         gt_sen_list.append(word['text'].lower())
                   
                   gt_sen = ' '.join(gt_sen_list)

@@ -1,0 +1,542 @@
+{
+  "manifests": {
+    "train": "/DATA_4/guest/custom-whisper/data/flickr8k/prepared/with_xfyun_ise/splits/by_image_id_seed42_val10_test10/train_manifest.jsonl",
+    "val": "/DATA_4/guest/custom-whisper/data/flickr8k/prepared/with_xfyun_ise/splits/by_image_id_seed42_val10_test10/val_manifest.jsonl",
+    "test": "/DATA_4/guest/custom-whisper/data/flickr8k/prepared/with_xfyun_ise/splits/by_image_id_seed42_val10_test10/test_manifest.jsonl"
+  },
+  "limit": 0,
+  "splits": {
+    "train": {
+      "split": "train",
+      "samples": 32000,
+      "unique_keys": 32000,
+      "duplicate_keys": 0,
+      "unique_images": 6400,
+      "missing_audio": 0,
+      "missing_image": 0,
+      "missing_scores": 0,
+      "missing_words": 0,
+      "missing_phone_scores": 0,
+      "avg_words_per_sample": 10.84046875,
+      "avg_phones_per_sample": 34.7636875,
+      "words_per_sample": {
+        "count": 32000,
+        "min": 1.0,
+        "p05": 6.0,
+        "p25": 8.0,
+        "mean": 10.84046875,
+        "p50": 10.0,
+        "p75": 13.0,
+        "p95": 18.0,
+        "max": 34.0
+      },
+      "phones_per_sample": {
+        "count": 32000,
+        "min": 2.0,
+        "p05": 18.0,
+        "p25": 26.0,
+        "mean": 34.7636875,
+        "p50": 33.0,
+        "p75": 42.0,
+        "p95": 57.0,
+        "max": 111.0
+      },
+      "word_accuracy_distribution": {
+        "count": 346895,
+        "min": 0.0,
+        "p05": 7.0,
+        "p25": 9.0,
+        "mean": 9.316649130140243,
+        "p50": 10.0,
+        "p75": 10.0,
+        "p95": 10.0,
+        "max": 10.0
+      },
+      "word_total_distribution": {
+        "count": 346895,
+        "min": 0.0,
+        "p05": 7.0,
+        "p25": 9.0,
+        "mean": 9.226817913201401,
+        "p50": 10.0,
+        "p75": 10.0,
+        "p95": 10.0,
+        "max": 10.0
+      },
+      "mdd_threshold": 8.0,
+      "mdd_positive_words": 23959,
+      "mdd_negative_words": 322936,
+      "mdd_positive_ratio": 0.0690670087490451,
+      "sentence_score_distributions": {
+        "accuracy": {
+          "count": 32000,
+          "min": 0.0,
+          "p05": 9.0,
+          "p25": 9.0,
+          "mean": 9.53728125,
+          "p50": 10.0,
+          "p75": 10.0,
+          "p95": 10.0,
+          "max": 10.0
+        },
+        "completeness": {
+          "count": 32000,
+          "min": 0.0,
+          "p05": 9.1,
+          "p25": 10.0,
+          "mean": 9.889825,
+          "p50": 10.0,
+          "p75": 10.0,
+          "p95": 10.0,
+          "max": 10.0
+        },
+        "fluency": {
+          "count": 32000,
+          "min": 0.0,
+          "p05": 10.0,
+          "p25": 10.0,
+          "mean": 9.97746875,
+          "p50": 10.0,
+          "p75": 10.0,
+          "p95": 10.0,
+          "max": 10.0
+        },
+        "prosodic": {
+          "count": 32000,
+          "min": 0.0,
+          "p05": 9.0,
+          "p25": 9.0,
+          "mean": 9.214,
+          "p50": 9.0,
+          "p75": 10.0,
+          "p95": 10.0,
+          "max": 10.0
+        },
+        "total": {
+          "count": 32000,
+          "min": 0.0,
+          "p05": 8.0,
+          "p25": 9.0,
+          "mean": 9.597875,
+          "p50": 10.0,
+          "p75": 10.0,
+          "p95": 10.0,
+          "max": 10.0
+        }
+      },
+      "captions_or_audios_per_image_histogram": {
+        "5": 6400
+      },
+      "examples": {},
+      "features": {
+        "samples": 32000
+      }
+    },
+    "val": {
+      "split": "val",
+      "samples": 4000,
+      "unique_keys": 4000,
+      "duplicate_keys": 0,
+      "unique_images": 800,
+      "missing_audio": 0,
+      "missing_image": 0,
+      "missing_scores": 0,
+      "missing_words": 0,
+      "missing_phone_scores": 0,
+      "avg_words_per_sample": 10.8405,
+      "avg_phones_per_sample": 34.89025,
+      "words_per_sample": {
+        "count": 4000,
+        "min": 2.0,
+        "p05": 6.0,
+        "p25": 8.0,
+        "mean": 10.8405,
+        "p50": 10.0,
+        "p75": 13.0,
+        "p95": 18.0,
+        "max": 30.0
+      },
+      "phones_per_sample": {
+        "count": 4000,
+        "min": 8.0,
+        "p05": 18.0,
+        "p25": 26.0,
+        "mean": 34.89025,
+        "p50": 33.0,
+        "p75": 42.0,
+        "p95": 56.0,
+        "max": 120.0
+      },
+      "word_accuracy_distribution": {
+        "count": 43362,
+        "min": 0.0,
+        "p05": 7.0,
+        "p25": 9.0,
+        "mean": 9.324685208246851,
+        "p50": 10.0,
+        "p75": 10.0,
+        "p95": 10.0,
+        "max": 10.0
+      },
+      "word_total_distribution": {
+        "count": 43362,
+        "min": 0.0,
+        "p05": 7.0,
+        "p25": 9.0,
+        "mean": 9.228910105622434,
+        "p50": 10.0,
+        "p75": 10.0,
+        "p95": 10.0,
+        "max": 10.0
+      },
+      "mdd_threshold": 8.0,
+      "mdd_positive_words": 3009,
+      "mdd_negative_words": 40353,
+      "mdd_positive_ratio": 0.06939255569392555,
+      "sentence_score_distributions": {
+        "accuracy": {
+          "count": 4000,
+          "min": 6.0,
+          "p05": 9.0,
+          "p25": 9.0,
+          "mean": 9.529,
+          "p50": 10.0,
+          "p75": 10.0,
+          "p95": 10.0,
+          "max": 10.0
+        },
+        "completeness": {
+          "count": 4000,
+          "min": 2.2,
+          "p05": 9.2,
+          "p25": 10.0,
+          "mean": 9.895725,
+          "p50": 10.0,
+          "p75": 10.0,
+          "p95": 10.0,
+          "max": 10.0
+        },
+        "fluency": {
+          "count": 4000,
+          "min": 9.0,
+          "p05": 10.0,
+          "p25": 10.0,
+          "mean": 9.97775,
+          "p50": 10.0,
+          "p75": 10.0,
+          "p95": 10.0,
+          "max": 10.0
+        },
+        "prosodic": {
+          "count": 4000,
+          "min": 6.0,
+          "p05": 9.0,
+          "p25": 9.0,
+          "mean": 9.21,
+          "p50": 9.0,
+          "p75": 9.0,
+          "p95": 10.0,
+          "max": 10.0
+        },
+        "total": {
+          "count": 4000,
+          "min": 2.0,
+          "p05": 8.0,
+          "p25": 9.0,
+          "mean": 9.59325,
+          "p50": 10.0,
+          "p75": 10.0,
+          "p95": 10.0,
+          "max": 10.0
+        }
+      },
+      "captions_or_audios_per_image_histogram": {
+        "5": 800
+      },
+      "examples": {},
+      "features": {
+        "samples": 4000
+      }
+    },
+    "test": {
+      "split": "test",
+      "samples": 4000,
+      "unique_keys": 4000,
+      "duplicate_keys": 0,
+      "unique_images": 800,
+      "missing_audio": 0,
+      "missing_image": 0,
+      "missing_scores": 0,
+      "missing_words": 0,
+      "missing_phone_scores": 0,
+      "avg_words_per_sample": 10.8795,
+      "avg_phones_per_sample": 34.87975,
+      "words_per_sample": {
+        "count": 4000,
+        "min": 2.0,
+        "p05": 6.0,
+        "p25": 8.0,
+        "mean": 10.8795,
+        "p50": 10.0,
+        "p75": 13.0,
+        "p95": 18.0,
+        "max": 36.0
+      },
+      "phones_per_sample": {
+        "count": 4000,
+        "min": 6.0,
+        "p05": 18.0,
+        "p25": 26.0,
+        "mean": 34.87975,
+        "p50": 33.0,
+        "p75": 42.0,
+        "p95": 57.0,
+        "max": 138.0
+      },
+      "word_accuracy_distribution": {
+        "count": 43518,
+        "min": 0.0,
+        "p05": 7.0,
+        "p25": 9.0,
+        "mean": 9.321476170779906,
+        "p50": 10.0,
+        "p75": 10.0,
+        "p95": 10.0,
+        "max": 10.0
+      },
+      "word_total_distribution": {
+        "count": 43518,
+        "min": 0.0,
+        "p05": 7.0,
+        "p25": 9.0,
+        "mean": 9.225378004503883,
+        "p50": 10.0,
+        "p75": 10.0,
+        "p95": 10.0,
+        "max": 10.0
+      },
+      "mdd_threshold": 8.0,
+      "mdd_positive_words": 2955,
+      "mdd_negative_words": 40563,
+      "mdd_positive_ratio": 0.06790293671584172,
+      "sentence_score_distributions": {
+        "accuracy": {
+          "count": 4000,
+          "min": 6.0,
+          "p05": 9.0,
+          "p25": 9.0,
+          "mean": 9.5325,
+          "p50": 10.0,
+          "p75": 10.0,
+          "p95": 10.0,
+          "max": 10.0
+        },
+        "completeness": {
+          "count": 4000,
+          "min": 1.3,
+          "p05": 9.2,
+          "p25": 10.0,
+          "mean": 9.890525,
+          "p50": 10.0,
+          "p75": 10.0,
+          "p95": 10.0,
+          "max": 10.0
+        },
+        "fluency": {
+          "count": 4000,
+          "min": 7.0,
+          "p05": 10.0,
+          "p25": 10.0,
+          "mean": 9.9805,
+          "p50": 10.0,
+          "p75": 10.0,
+          "p95": 10.0,
+          "max": 10.0
+        },
+        "prosodic": {
+          "count": 4000,
+          "min": 6.0,
+          "p05": 9.0,
+          "p25": 9.0,
+          "mean": 9.2115,
+          "p50": 9.0,
+          "p75": 9.0,
+          "p95": 10.0,
+          "max": 10.0
+        },
+        "total": {
+          "count": 4000,
+          "min": 1.0,
+          "p05": 8.0,
+          "p25": 9.0,
+          "mean": 9.58825,
+          "p50": 10.0,
+          "p75": 10.0,
+          "p95": 10.0,
+          "max": 10.0
+        }
+      },
+      "captions_or_audios_per_image_histogram": {
+        "5": 800
+      },
+      "examples": {},
+      "features": {
+        "samples": 4000
+      }
+    }
+  },
+  "split_leakage": {
+    "pairs": [
+      {
+        "left": "test",
+        "right": "train",
+        "image_overlap_count": 0,
+        "image_overlap_examples": [],
+        "key_overlap_count": 0,
+        "key_overlap_examples": []
+      },
+      {
+        "left": "test",
+        "right": "val",
+        "image_overlap_count": 0,
+        "image_overlap_examples": [],
+        "key_overlap_count": 0,
+        "key_overlap_examples": []
+      },
+      {
+        "left": "train",
+        "right": "val",
+        "image_overlap_count": 0,
+        "image_overlap_examples": [],
+        "key_overlap_count": 0,
+        "key_overlap_examples": []
+      }
+    ]
+  },
+  "overall": {
+    "split": "overall",
+    "samples": 40000,
+    "unique_keys": 40000,
+    "duplicate_keys": 0,
+    "unique_images": 8000,
+    "missing_audio": 0,
+    "missing_image": 0,
+    "missing_scores": 0,
+    "missing_words": 0,
+    "missing_phone_scores": 0,
+    "avg_words_per_sample": 10.844375,
+    "avg_phones_per_sample": 34.78795,
+    "words_per_sample": {
+      "count": 40000,
+      "min": 1.0,
+      "p05": 6.0,
+      "p25": 8.0,
+      "mean": 10.844375,
+      "p50": 10.0,
+      "p75": 13.0,
+      "p95": 18.0,
+      "max": 36.0
+    },
+    "phones_per_sample": {
+      "count": 40000,
+      "min": 2.0,
+      "p05": 18.0,
+      "p25": 26.0,
+      "mean": 34.78795,
+      "p50": 33.0,
+      "p75": 42.0,
+      "p95": 57.0,
+      "max": 138.0
+    },
+    "word_accuracy_distribution": {
+      "count": 433775,
+      "min": 0.0,
+      "p05": 7.0,
+      "p25": 9.0,
+      "mean": 9.317936718344765,
+      "p50": 10.0,
+      "p75": 10.0,
+      "p95": 10.0,
+      "max": 10.0
+    },
+    "word_total_distribution": {
+      "count": 433775,
+      "min": 0.0,
+      "p05": 7.0,
+      "p25": 9.0,
+      "mean": 9.226882600426489,
+      "p50": 10.0,
+      "p75": 10.0,
+      "p95": 10.0,
+      "max": 10.0
+    },
+    "mdd_threshold": 8.0,
+    "mdd_positive_words": 29923,
+    "mdd_negative_words": 403852,
+    "mdd_positive_ratio": 0.06898276756382918,
+    "sentence_score_distributions": {
+      "accuracy": {
+        "count": 40000,
+        "min": 0.0,
+        "p05": 9.0,
+        "p25": 9.0,
+        "mean": 9.535975,
+        "p50": 10.0,
+        "p75": 10.0,
+        "p95": 10.0,
+        "max": 10.0
+      },
+      "completeness": {
+        "count": 40000,
+        "min": 0.0,
+        "p05": 9.2,
+        "p25": 10.0,
+        "mean": 9.890485,
+        "p50": 10.0,
+        "p75": 10.0,
+        "p95": 10.0,
+        "max": 10.0
+      },
+      "fluency": {
+        "count": 40000,
+        "min": 0.0,
+        "p05": 10.0,
+        "p25": 10.0,
+        "mean": 9.9778,
+        "p50": 10.0,
+        "p75": 10.0,
+        "p95": 10.0,
+        "max": 10.0
+      },
+      "prosodic": {
+        "count": 40000,
+        "min": 0.0,
+        "p05": 9.0,
+        "p25": 9.0,
+        "mean": 9.21335,
+        "p50": 9.0,
+        "p75": 9.0,
+        "p95": 10.0,
+        "max": 10.0
+      },
+      "total": {
+        "count": 40000,
+        "min": 0.0,
+        "p05": 8.0,
+        "p25": 9.0,
+        "mean": 9.59645,
+        "p50": 10.0,
+        "p75": 10.0,
+        "p95": 10.0,
+        "max": 10.0
+      }
+    },
+    "captions_or_audios_per_image_histogram": {
+      "5": 8000
+    },
+    "examples": {}
+  },
+  "recommendations": [
+    "No blocking manifest-level issue detected. Proceed to small-batch V2 dry run."
+  ]
+}

@@ -36,7 +36,11 @@ from run_selected_multipa import (
     inference_one_seg,
 )
 from visual_word_score import CLIPVisualWordScorer
-from target_provider import MultimodalWhisperTargetProvider
+from target_provider import (
+    A1Beam20PostRescoreTargetProvider,
+    MultimodalWhisperTargetProvider,
+    TextTargetProvider,
+)
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -50,15 +54,45 @@ def require_file(raw_path: str, label: str) -> Path:
 
 
 def load_target_provider(args: argparse.Namespace, device: torch.device):
-    provider = MultimodalWhisperTargetProvider(
-        repo_root=str(Path(args.multimodal_repo).expanduser().resolve()),
-        transcribe_script=str(require_file(args.multimodal_transcribe_script, "Multimodal transcribe script")),
-        checkpoint_path=str(require_file(args.multimodal_checkpoint, "Multimodal checkpoint")),
-        whisper_model=str(require_file(args.whisper_model, "Whisper model")),
-        clip_model_name=str(Path(args.clip_model).expanduser().resolve()),
-        device=str(device),
-    )
-    return provider, provider.config
+    if args.target_provider == "a1_beam20_post_rescore":
+        provider = A1Beam20PostRescoreTargetProvider(
+            pipeline_repo=args.a1_pipeline_repo,
+            python_executable=args.a1_pipeline_python,
+            a1_checkpoint=args.a1_checkpoint,
+            a5_checkpoint=args.a5_checkpoint,
+            clip_model_name=args.a1_clip_model,
+            base_whisper_model=args.a1_base_whisper_model,
+            blip2_model_name=args.a1_blip2_model,
+            output_dir=args.a1_output_dir,
+            device=args.a1_device,
+            cuda_visible_devices=args.a1_cuda_visible_devices,
+            beam_size=args.a1_beam_size,
+            n_best=args.a1_n_best,
+            candidate_batch_size=args.a1_candidate_batch_size,
+            log_every=args.a1_log_every,
+            no_download=not args.a1_allow_download,
+        )
+        return provider, {
+            "provider": "a1_beam20_post_rescore",
+            "visual_fuser": "a1_beam20_val_tuned_post_rescore",
+            "a1_checkpoint": str(provider.a1_checkpoint),
+            "a5_checkpoint": str(provider.a5_checkpoint),
+            "clip_model_name": provider.clip_model_name,
+        }
+    if args.target_provider == "multimodal_whisper":
+        provider = MultimodalWhisperTargetProvider(
+            repo_root=str(Path(args.multimodal_repo).expanduser().resolve()),
+            transcribe_script=str(require_file(args.multimodal_transcribe_script, "Multimodal transcribe script")),
+            checkpoint_path=str(require_file(args.multimodal_checkpoint, "Multimodal checkpoint")),
+            whisper_model=str(require_file(args.whisper_model, "Whisper model")),
+            clip_model_name=str(Path(args.clip_model).expanduser().resolve()),
+            device=str(device),
+        )
+        return provider, provider.config
+    if args.target_provider == "text":
+        provider = TextTargetProvider(args.target_text)
+        return provider, {"provider": "text", "visual_fuser": "fixed_text"}
+    raise ValueError(f"Unsupported target provider: {args.target_provider}")
 
 
 def extract_whisper_word_probability_lookup(result: Dict[str, Any]) -> Dict[str, List[float]]:
@@ -131,7 +165,7 @@ def prepare_audio(audio_path: Path) -> torch.Tensor:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Run target-aware MultiPA with multimodal Whisper and CLIP visual word scores."
+        description="Run target-aware MultiPA with A1 beam20 post-rescore intended transcript and CLIP visual word scores."
     )
     parser.add_argument("--audio-path", required=True)
     parser.add_argument("--image-path", required=True)
@@ -141,6 +175,80 @@ def parse_args() -> argparse.Namespace:
         "--offline",
         action="store_true",
         help="Use only local Hugging Face caches; avoids stale download locks.",
+    )
+    parser.add_argument(
+        "--target-provider",
+        choices=("a1_beam20_post_rescore", "multimodal_whisper", "text"),
+        default="a1_beam20_post_rescore",
+        help="Provider for the intended transcript. Audio-only Whisper remains the acoustic competitor.",
+    )
+    parser.add_argument(
+        "--target-text",
+        default="",
+        help="Fixed intended transcript used only with --target-provider text.",
+    )
+    parser.add_argument(
+        "--a1-pipeline-repo",
+        default=os.environ.get("A1_PIPELINE_REPO", "/DATA_2/guest/custom-whisper-dev"),
+    )
+    parser.add_argument(
+        "--a1-pipeline-python",
+        default=os.environ.get(
+            "A1_PIPELINE_PYTHON",
+            "/DATA_4/guest/envs/custom-whisper-mm/bin/python",
+        ),
+    )
+    parser.add_argument(
+        "--a1-checkpoint",
+        default=(
+            "outputs/flickr8k_decoder_prompt_large_v3_A1_rerun_20260626_165442/"
+            "A1_blank_decoder_prefix_k16/checkpoints/best_val_loss.pt"
+        ),
+    )
+    parser.add_argument(
+        "--a5-checkpoint",
+        default=(
+            "outputs/flickr8k_decoder_prompt_large_v3/"
+            "A5_blip2_qformer_decoder_prompt/checkpoints/best_val_loss.pt"
+        ),
+    )
+    parser.add_argument(
+        "--a1-clip-model",
+        default=os.environ.get(
+            "A1_CLIP_MODEL",
+            "/DATA_2/guest/custom-whisper/data/models/clip/clip-vit-base-patch32",
+        ),
+    )
+    parser.add_argument(
+        "--a1-base-whisper-model",
+        default=os.environ.get(
+            "A1_BASE_WHISPER_MODEL",
+            "/DATA_2/guest/custom-whisper/data/models/whisper/large-v3.pt",
+        ),
+        help="Override checkpoint train_config['whisper_model'] inside the external A1 pipeline.",
+    )
+    parser.add_argument(
+        "--a1-blip2-model",
+        default=os.environ.get(
+            "A1_BLIP2_MODEL",
+            "/DATA_2/guest/custom-whisper/data/models/blip2/blip2-opt-2.7b",
+        ),
+        help="Override checkpoint train_config['blip2_model_name'] inside the external A1 pipeline.",
+    )
+    parser.add_argument(
+        "--a1-output-dir",
+        default=str(SCRIPT_DIR / "Results" / "a1_beam20_post_rescore"),
+    )
+    parser.add_argument("--a1-device", default="cuda")
+    parser.add_argument("--a1-cuda-visible-devices", default=None)
+    parser.add_argument("--a1-beam-size", type=int, default=20)
+    parser.add_argument("--a1-n-best", type=int, default=20)
+    parser.add_argument("--a1-candidate-batch-size", type=int, default=4)
+    parser.add_argument("--a1-log-every", type=int, default=20)
+    parser.add_argument(
+        "--a1-allow-download",
+        action="store_true",
+        help="Allow the external A1 pipeline to download Hugging Face assets.",
     )
     parser.add_argument(
         "--multimodal-repo",

@@ -1,0 +1,622 @@
+{
+  "manifests": {
+    "train": "/DATA_2/guest/MultiPA_pic/experiments/v2_debug_flickr8k_xfyun_20260714_201742/manifests/train_manifest.jsonl",
+    "val": "/DATA_2/guest/MultiPA_pic/experiments/v2_debug_flickr8k_xfyun_20260714_201742/manifests/val_manifest.jsonl"
+  },
+  "limit": 0,
+  "splits": {
+    "train": {
+      "split": "train",
+      "samples": 20,
+      "unique_keys": 20,
+      "duplicate_keys": 0,
+      "unique_images": 4,
+      "missing_audio": 0,
+      "missing_image": 0,
+      "missing_scores": 0,
+      "missing_words": 0,
+      "missing_phone_scores": 0,
+      "avg_words_per_sample": 9.4,
+      "avg_phones_per_sample": 30.35,
+      "words_per_sample": {
+        "count": 20,
+        "min": 4.0,
+        "p05": 5.9,
+        "p25": 7.0,
+        "mean": 9.4,
+        "p50": 9.0,
+        "p75": 11.25,
+        "p95": 14.200000000000003,
+        "max": 18.0
+      },
+      "phones_per_sample": {
+        "count": 20,
+        "min": 11.0,
+        "p05": 17.650000000000002,
+        "p25": 23.0,
+        "mean": 30.35,
+        "p50": 28.5,
+        "p75": 38.0,
+        "p95": 43.5,
+        "max": 53.0
+      },
+      "word_accuracy_distribution": {
+        "count": 188,
+        "min": 4.0,
+        "p05": 7.0,
+        "p25": 9.0,
+        "mean": 9.452127659574469,
+        "p50": 10.0,
+        "p75": 10.0,
+        "p95": 10.0,
+        "max": 10.0
+      },
+      "word_total_distribution": {
+        "count": 188,
+        "min": 6.0,
+        "p05": 7.0,
+        "p25": 9.0,
+        "mean": 9.351063829787234,
+        "p50": 10.0,
+        "p75": 10.0,
+        "p95": 10.0,
+        "max": 10.0
+      },
+      "mdd_threshold": 8.0,
+      "mdd_positive_words": 13,
+      "mdd_negative_words": 175,
+      "mdd_positive_ratio": 0.06914893617021277,
+      "sentence_score_distributions": {
+        "accuracy": {
+          "count": 20,
+          "min": 8.0,
+          "p05": 8.95,
+          "p25": 9.0,
+          "mean": 9.45,
+          "p50": 9.5,
+          "p75": 10.0,
+          "p95": 10.0,
+          "max": 10.0
+        },
+        "completeness": {
+          "count": 20,
+          "min": 10.0,
+          "p05": 10.0,
+          "p25": 10.0,
+          "mean": 10.0,
+          "p50": 10.0,
+          "p75": 10.0,
+          "p95": 10.0,
+          "max": 10.0
+        },
+        "fluency": {
+          "count": 20,
+          "min": 10.0,
+          "p05": 10.0,
+          "p25": 10.0,
+          "mean": 10.0,
+          "p50": 10.0,
+          "p75": 10.0,
+          "p95": 10.0,
+          "max": 10.0
+        },
+        "prosodic": {
+          "count": 20,
+          "min": 9.0,
+          "p05": 9.0,
+          "p25": 9.0,
+          "mean": 9.25,
+          "p50": 9.0,
+          "p75": 9.25,
+          "p95": 10.0,
+          "max": 10.0
+        },
+        "total": {
+          "count": 20,
+          "min": 9.0,
+          "p05": 9.0,
+          "p25": 9.0,
+          "mean": 9.6,
+          "p50": 10.0,
+          "p75": 10.0,
+          "p95": 10.0,
+          "max": 10.0
+        }
+      },
+      "captions_or_audios_per_image_histogram": {
+        "5": 4
+      },
+      "examples": {},
+      "features": {
+        "samples": 20,
+        "base_feature_dirs": {
+          "pred_words_gt": {
+            "existing": 20,
+            "missing": 0,
+            "coverage": 1.0,
+            "missing_examples": []
+          },
+          "pred_phones_gt": {
+            "existing": 20,
+            "missing": 0,
+            "coverage": 1.0,
+            "missing_examples": []
+          },
+          "features_p": {
+            "existing": 20,
+            "missing": 0,
+            "coverage": 1.0,
+            "missing_examples": []
+          },
+          "features_w": {
+            "existing": 20,
+            "missing": 0,
+            "coverage": 1.0,
+            "missing_examples": []
+          },
+          "phone_vector": {
+            "existing": 20,
+            "missing": 0,
+            "coverage": 1.0,
+            "missing_examples": []
+          },
+          "gt_word_embed": {
+            "existing": 20,
+            "missing": 0,
+            "coverage": 1.0,
+            "missing_examples": []
+          },
+          "asr_word_embed": {
+            "existing": 20,
+            "missing": 0,
+            "coverage": 1.0,
+            "missing_examples": []
+          },
+          "word_phone_map": {
+            "existing": 20,
+            "missing": 0,
+            "coverage": 1.0,
+            "missing_examples": []
+          }
+        },
+        "charsiu_alignment_feature_coverage": {
+          "existing_pred_words_gt": 20,
+          "missing_pred_words_gt": 0,
+          "coverage": 1.0,
+          "proxy_note": "Coverage of pred_words_gt .pt files; true forced-alignment failure requires feature-generation logs."
+        },
+        "competitor_features": {
+          "existing": 20,
+          "missing": 0,
+          "coverage": 1.0,
+          "loaded_for_deep_stats": 20,
+          "total_competitor_rows_loaded": 376,
+          "asr_competitor_rows_loaded": 4,
+          "samples_with_asr_competitor_loaded": 4,
+          "asr_target_mismatch_proxy_ratio": 0.2,
+          "proxy_note": "ASR/target mismatch is estimated from ASR competitor rows because aligned ASR words are not always saved.",
+          "missing_examples": []
+        },
+        "semantic_features": {
+          "existing": 20,
+          "missing": 0,
+          "coverage": 1.0,
+          "loaded_for_deep_stats": 20,
+          "version_histogram_loaded": {
+            "2": 20
+          },
+          "visual_available_loaded": 20,
+          "visual_available_ratio_loaded": 1.0,
+          "has_clip_embeddings_loaded": 20,
+          "has_clip_embeddings_ratio_loaded": 1.0,
+          "target_embedding_shape_histogram_loaded": {
+            "[7, 512]": 3,
+            "[8, 512]": 3,
+            "[6, 512]": 3,
+            "[12, 512]": 3,
+            "[11, 512]": 3,
+            "[10, 512]": 2,
+            "[18, 512]": 1,
+            "[4, 512]": 1,
+            "[14, 512]": 1
+          },
+          "image_embedding_shape_histogram_loaded": {
+            "[512]": 20
+          },
+          "competitor_embedding_shape_histogram_loaded": {
+            "[14, 512]": 3,
+            "[16, 512]": 3,
+            "[20, 512]": 2,
+            "[24, 512]": 2,
+            "[21, 512]": 2,
+            "[12, 512]": 1,
+            "[13, 512]": 1,
+            "[11, 512]": 1,
+            "[25, 512]": 1,
+            "[37, 512]": 1
+          },
+          "target_embedding_length_mismatches_loaded": 0,
+          "asr_confidence_true": 0,
+          "asr_confidence_total": 188,
+          "asr_confidence_supervision_ratio": 0.0,
+          "alignment_confidence_true": 188,
+          "alignment_confidence_total": 188,
+          "alignment_confidence_supervision_ratio": 1.0,
+          "missing_examples": []
+        }
+      }
+    },
+    "val": {
+      "split": "val",
+      "samples": 10,
+      "unique_keys": 10,
+      "duplicate_keys": 0,
+      "unique_images": 2,
+      "missing_audio": 0,
+      "missing_image": 0,
+      "missing_scores": 0,
+      "missing_words": 0,
+      "missing_phone_scores": 0,
+      "avg_words_per_sample": 8.0,
+      "avg_phones_per_sample": 25.3,
+      "words_per_sample": {
+        "count": 10,
+        "min": 5.0,
+        "p05": 5.0,
+        "p25": 7.0,
+        "mean": 8.0,
+        "p50": 7.5,
+        "p75": 8.75,
+        "p95": 12.299999999999994,
+        "max": 15.0
+      },
+      "phones_per_sample": {
+        "count": 10,
+        "min": 18.0,
+        "p05": 18.0,
+        "p25": 19.0,
+        "mean": 25.3,
+        "p50": 21.0,
+        "p75": 28.75,
+        "p95": 40.69999999999999,
+        "max": 47.0
+      },
+      "word_accuracy_distribution": {
+        "count": 80,
+        "min": 0.0,
+        "p05": 7.95,
+        "p25": 9.0,
+        "mean": 9.4375,
+        "p50": 10.0,
+        "p75": 10.0,
+        "p95": 10.0,
+        "max": 10.0
+      },
+      "word_total_distribution": {
+        "count": 80,
+        "min": 0.0,
+        "p05": 8.0,
+        "p25": 9.0,
+        "mean": 9.35,
+        "p50": 10.0,
+        "p75": 10.0,
+        "p95": 10.0,
+        "max": 10.0
+      },
+      "mdd_threshold": 8.0,
+      "mdd_positive_words": 4,
+      "mdd_negative_words": 76,
+      "mdd_positive_ratio": 0.05,
+      "sentence_score_distributions": {
+        "accuracy": {
+          "count": 10,
+          "min": 9.0,
+          "p05": 9.0,
+          "p25": 9.25,
+          "mean": 9.7,
+          "p50": 10.0,
+          "p75": 10.0,
+          "p95": 10.0,
+          "max": 10.0
+        },
+        "completeness": {
+          "count": 10,
+          "min": 8.0,
+          "p05": 8.9,
+          "p25": 10.0,
+          "mean": 9.8,
+          "p50": 10.0,
+          "p75": 10.0,
+          "p95": 10.0,
+          "max": 10.0
+        },
+        "fluency": {
+          "count": 10,
+          "min": 10.0,
+          "p05": 10.0,
+          "p25": 10.0,
+          "mean": 10.0,
+          "p50": 10.0,
+          "p75": 10.0,
+          "p95": 10.0,
+          "max": 10.0
+        },
+        "prosodic": {
+          "count": 10,
+          "min": 9.0,
+          "p05": 9.0,
+          "p25": 9.0,
+          "mean": 9.3,
+          "p50": 9.0,
+          "p75": 9.75,
+          "p95": 10.0,
+          "max": 10.0
+        },
+        "total": {
+          "count": 10,
+          "min": 8.0,
+          "p05": 8.45,
+          "p25": 10.0,
+          "mean": 9.7,
+          "p50": 10.0,
+          "p75": 10.0,
+          "p95": 10.0,
+          "max": 10.0
+        }
+      },
+      "captions_or_audios_per_image_histogram": {
+        "5": 2
+      },
+      "examples": {},
+      "features": {
+        "samples": 10,
+        "base_feature_dirs": {
+          "pred_words_gt": {
+            "existing": 10,
+            "missing": 0,
+            "coverage": 1.0,
+            "missing_examples": []
+          },
+          "pred_phones_gt": {
+            "existing": 10,
+            "missing": 0,
+            "coverage": 1.0,
+            "missing_examples": []
+          },
+          "features_p": {
+            "existing": 10,
+            "missing": 0,
+            "coverage": 1.0,
+            "missing_examples": []
+          },
+          "features_w": {
+            "existing": 10,
+            "missing": 0,
+            "coverage": 1.0,
+            "missing_examples": []
+          },
+          "phone_vector": {
+            "existing": 10,
+            "missing": 0,
+            "coverage": 1.0,
+            "missing_examples": []
+          },
+          "gt_word_embed": {
+            "existing": 10,
+            "missing": 0,
+            "coverage": 1.0,
+            "missing_examples": []
+          },
+          "asr_word_embed": {
+            "existing": 10,
+            "missing": 0,
+            "coverage": 1.0,
+            "missing_examples": []
+          },
+          "word_phone_map": {
+            "existing": 10,
+            "missing": 0,
+            "coverage": 1.0,
+            "missing_examples": []
+          }
+        },
+        "charsiu_alignment_feature_coverage": {
+          "existing_pred_words_gt": 10,
+          "missing_pred_words_gt": 0,
+          "coverage": 1.0,
+          "proxy_note": "Coverage of pred_words_gt .pt files; true forced-alignment failure requires feature-generation logs."
+        },
+        "competitor_features": {
+          "existing": 10,
+          "missing": 0,
+          "coverage": 1.0,
+          "loaded_for_deep_stats": 10,
+          "total_competitor_rows_loaded": 159,
+          "asr_competitor_rows_loaded": 0,
+          "samples_with_asr_competitor_loaded": 0,
+          "asr_target_mismatch_proxy_ratio": 0.0,
+          "proxy_note": "ASR/target mismatch is estimated from ASR competitor rows because aligned ASR words are not always saved.",
+          "missing_examples": []
+        },
+        "semantic_features": {
+          "existing": 10,
+          "missing": 0,
+          "coverage": 1.0,
+          "loaded_for_deep_stats": 10,
+          "version_histogram_loaded": {
+            "2": 10
+          },
+          "visual_available_loaded": 10,
+          "visual_available_ratio_loaded": 1.0,
+          "has_clip_embeddings_loaded": 10,
+          "has_clip_embeddings_ratio_loaded": 1.0,
+          "target_embedding_shape_histogram_loaded": {
+            "[7, 512]": 3,
+            "[8, 512]": 2,
+            "[9, 512]": 2,
+            "[5, 512]": 2,
+            "[15, 512]": 1
+          },
+          "image_embedding_shape_histogram_loaded": {
+            "[512]": 10
+          },
+          "competitor_embedding_shape_histogram_loaded": {
+            "[14, 512]": 3,
+            "[18, 512]": 2,
+            "[10, 512]": 2,
+            "[15, 512]": 1,
+            "[30, 512]": 1,
+            "[16, 512]": 1
+          },
+          "target_embedding_length_mismatches_loaded": 0,
+          "asr_confidence_true": 0,
+          "asr_confidence_total": 80,
+          "asr_confidence_supervision_ratio": 0.0,
+          "alignment_confidence_true": 80,
+          "alignment_confidence_total": 80,
+          "alignment_confidence_supervision_ratio": 1.0,
+          "missing_examples": []
+        }
+      }
+    }
+  },
+  "split_leakage": {
+    "pairs": [
+      {
+        "left": "train",
+        "right": "val",
+        "image_overlap_count": 0,
+        "image_overlap_examples": [],
+        "key_overlap_count": 0,
+        "key_overlap_examples": []
+      }
+    ]
+  },
+  "overall": {
+    "split": "overall",
+    "samples": 30,
+    "unique_keys": 30,
+    "duplicate_keys": 0,
+    "unique_images": 6,
+    "missing_audio": 0,
+    "missing_image": 0,
+    "missing_scores": 0,
+    "missing_words": 0,
+    "missing_phone_scores": 0,
+    "avg_words_per_sample": 8.933333333333334,
+    "avg_phones_per_sample": 28.666666666666668,
+    "words_per_sample": {
+      "count": 30,
+      "min": 4.0,
+      "p05": 5.0,
+      "p25": 7.0,
+      "mean": 8.933333333333334,
+      "p50": 8.0,
+      "p75": 11.0,
+      "p95": 14.549999999999997,
+      "max": 18.0
+    },
+    "phones_per_sample": {
+      "count": 30,
+      "min": 11.0,
+      "p05": 18.0,
+      "p25": 20.25,
+      "mean": 28.666666666666668,
+      "p50": 27.0,
+      "p75": 35.5,
+      "p95": 45.19999999999999,
+      "max": 53.0
+    },
+    "word_accuracy_distribution": {
+      "count": 268,
+      "min": 0.0,
+      "p05": 7.0,
+      "p25": 9.0,
+      "mean": 9.447761194029852,
+      "p50": 10.0,
+      "p75": 10.0,
+      "p95": 10.0,
+      "max": 10.0
+    },
+    "word_total_distribution": {
+      "count": 268,
+      "min": 0.0,
+      "p05": 7.0,
+      "p25": 9.0,
+      "mean": 9.350746268656716,
+      "p50": 10.0,
+      "p75": 10.0,
+      "p95": 10.0,
+      "max": 10.0
+    },
+    "mdd_threshold": 8.0,
+    "mdd_positive_words": 17,
+    "mdd_negative_words": 251,
+    "mdd_positive_ratio": 0.06343283582089553,
+    "sentence_score_distributions": {
+      "accuracy": {
+        "count": 30,
+        "min": 8.0,
+        "p05": 9.0,
+        "p25": 9.0,
+        "mean": 9.533333333333333,
+        "p50": 10.0,
+        "p75": 10.0,
+        "p95": 10.0,
+        "max": 10.0
+      },
+      "completeness": {
+        "count": 30,
+        "min": 8.0,
+        "p05": 10.0,
+        "p25": 10.0,
+        "mean": 9.933333333333334,
+        "p50": 10.0,
+        "p75": 10.0,
+        "p95": 10.0,
+        "max": 10.0
+      },
+      "fluency": {
+        "count": 30,
+        "min": 10.0,
+        "p05": 10.0,
+        "p25": 10.0,
+        "mean": 10.0,
+        "p50": 10.0,
+        "p75": 10.0,
+        "p95": 10.0,
+        "max": 10.0
+      },
+      "prosodic": {
+        "count": 30,
+        "min": 9.0,
+        "p05": 9.0,
+        "p25": 9.0,
+        "mean": 9.266666666666667,
+        "p50": 9.0,
+        "p75": 9.75,
+        "p95": 10.0,
+        "max": 10.0
+      },
+      "total": {
+        "count": 30,
+        "min": 8.0,
+        "p05": 9.0,
+        "p25": 9.0,
+        "mean": 9.633333333333333,
+        "p50": 10.0,
+        "p75": 10.0,
+        "p95": 10.0,
+        "max": 10.0
+      }
+    },
+    "captions_or_audios_per_image_histogram": {
+      "5": 6
+    },
+    "examples": {}
+  },
+  "recommendations": [
+    "train: ASR confidence labels are unavailable; keep the branch masked and do not claim it is supervised.",
+    "val: ASR confidence labels are unavailable; keep the branch masked and do not claim it is supervised."
+  ]
+}

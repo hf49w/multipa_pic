@@ -113,6 +113,20 @@ def align_phone_scores_by_time(
     target_phones: Sequence[Sequence[Any]],
     reference_phones: Sequence[Dict[str, Any]],
 ) -> Tuple[List[float], List[bool]]:
+    if reference_phones and (
+        "start_sec" not in reference_phones[0] or "end_sec" not in reference_phones[0]
+    ):
+        scores = []
+        mask = []
+        for index, _ in enumerate(target_phones):
+            if index < len(reference_phones):
+                scores.append(float(reference_phones[index].get("accuracy", 0.0)))
+                mask.append(True)
+            else:
+                scores.append(0.0)
+                mask.append(False)
+        return scores, mask
+
     scores: List[float] = []
     mask: List[bool] = []
     for target_phone in target_phones:

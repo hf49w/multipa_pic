@@ -5,6 +5,11 @@ import torchaudio
 from torch.utils.data.dataset import Dataset
 from torch.nn.utils.rnn import pad_sequence
 from xfyun_scores import align_phone_scores_by_time, flatten_phone_rows
+from manifest_scores import (
+    attach_manifest_path,
+    manifest_audio_filename,
+    speechocean_like_from_manifest_row,
+)
 
 
 # For MyDatasetW5
@@ -24,7 +29,11 @@ SAMPLE_RATE=16000
 def load_training_manifest(path):
     if str(path).lower().endswith('.jsonl'):
         with open(path, 'r', encoding='utf-8-sig') as handle:
-            return [json.loads(line) for line in handle if line.strip()]
+            return [
+                attach_manifest_path(json.loads(line), path)
+                for line in handle
+                if line.strip()
+            ]
     with open(path, 'r', encoding='utf-8-sig') as handle:
         return handle.read().splitlines()
 
@@ -54,9 +63,10 @@ class MyDataset(Dataset):
         wavfiles = []
         for line in data_list:
             if isinstance(line, dict):
-                wavfile = str(line.get('wavfile') or os.path.basename(line['wav_path']))
-                utterance = line['utterance']
-                words = list(line.get('words', []))
+                wavfile = manifest_audio_filename(line)
+                score_row = speechocean_like_from_manifest_row(line)
+                utterance = score_row['utterance']
+                words = list(score_row.get('words', []))
                 A = float(utterance['accuracy'])
                 C = float(utterance['completeness'])
                 F = float(utterance['fluency'])
@@ -238,6 +248,8 @@ class MyDataset(Dataset):
     def collate_fn(self, batch):  ## zero padding
         
         batch = list(filter(lambda x: x is not None, batch))
+        if not batch:
+            return None
 
         wav, s_A, s_C, s_F, s_P, s_T, w_s_acc, w_s_total, p_s_accuracy, p_s_mask, timesplit, asr_word_embed, gt_word_embed, features_w, features_p, phonevector, word_phone_map, num_w, num_p, wavfile, visual_word_score, competitor_features, semantic_features = zip(*batch)
         
