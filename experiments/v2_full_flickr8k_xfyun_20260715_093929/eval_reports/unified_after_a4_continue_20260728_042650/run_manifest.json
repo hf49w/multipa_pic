@@ -1,0 +1,19 @@
+{
+  "experiment_root": "/DATA_2/guest/MultiPA_pic/experiments/v2_full_flickr8k_xfyun_20260715_093929/ablations",
+  "selected_experiments": [
+    "A0_baseline_no_v2",
+    "A1_mdd_phone",
+    "A2_semantic_contrastive",
+    "A3_trimodal_static_gate",
+    "A4_full_dynamic_gate",
+    "A4_full_dynamic_gate_continue_to_epoch10_from_best"
+  ],
+  "skipped_running": [],
+  "splits": [
+    "val",
+    "test"
+  ],
+  "variants": "matched,shuffled,no_image",
+  "limit_samples": 0,
+  "note": "ASR-bait cases are automatically mined from low-score words with ASR competitors unless a separate bait manifest is supplied in a future run."
+}
